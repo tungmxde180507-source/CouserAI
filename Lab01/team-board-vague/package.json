@@ -1,0 +1,7 @@
+{
+  "name": "team-task-board",
+  "version": "1.0.0",
+  "description": "A simple team task board (Kanban) app",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" }
+}
