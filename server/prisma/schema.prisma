@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("STUDENT")
+  createdAt    DateTime  @default(now())
+  issues       Issue[]
+  comments     Comment[]
+}
+
+model Issue {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String
+  room        String
+  category    String
+  priority    String    @default("MEDIUM")
+  status      String    @default("OPEN")
+  reporterId  Int?
+  reporter    User?     @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  comments    Comment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([room])
+  @@index([status])
+  @@index([category])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  issueId   Int
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([issueId])
+}
