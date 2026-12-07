@@ -1,6 +1,6 @@
 # Lab 01 – Notes
 
-**Pair:** _(your names)_ · **Date:** 30 Nov 2026
+**Pair:** Mai Xuân Tùng (DE180507) & Nguyễn Minh Khoa · **Date:** 30 Nov 2026
 
 > In this run Claude was the coding agent. Each prompt was given as written, and every claim below was checked by running the app, using curl, or using a headless browser.
 
