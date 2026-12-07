@@ -2,6 +2,7 @@ import type {
   AuthUser,
   Issue,
   IssueCategory,
+  IssueComment,
   IssueFormPayload,
   IssueStatus,
   UserRole,
@@ -92,6 +93,24 @@ export const issuesApi = {
     }),
   remove: (id: number) =>
     request<void>(`/api/issues/${id}`, {
+      method: 'DELETE',
+    }),
+};
+
+export const commentsApi = {
+  list: (issueId: number) => request<IssueComment[]>(`/api/issues/${issueId}/comments`),
+  create: (issueId: number, content: string) =>
+    request<IssueComment>(`/api/issues/${issueId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+  update: (commentId: number, content: string) =>
+    request<IssueComment>(`/api/comments/${commentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ content }),
+    }),
+  remove: (commentId: number) =>
+    request<void>(`/api/comments/${commentId}`, {
       method: 'DELETE',
     }),
 };
