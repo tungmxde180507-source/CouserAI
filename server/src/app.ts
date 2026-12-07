@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { prisma } from './lib/prisma';
+import { authRouter } from './routes/auth-routes';
 import { issueRouter } from './routes/issue-routes';
 
 export const app = express();
@@ -23,6 +24,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
   }
 });
 
+app.use('/api/auth', authRouter);
 app.use('/api/issues', issueRouter);
 
 app.use((_req: Request, res: Response) => {

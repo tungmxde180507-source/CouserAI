@@ -1,3 +1,4 @@
+import type { TokenPayload } from '../lib/auth';
 import { prisma } from '../lib/prisma';
 import type { CreateIssueInput, UpdateIssueInput } from '../schemas/issue-schema';
 
@@ -37,7 +38,19 @@ export async function getIssueById(id: number) {
   return issue;
 }
 
-export async function createIssue(input: CreateIssueInput, reporterId?: number) {
+export function assertCanModifyIssue(
+  issue: { reporterId: number | null },
+  actor: Pick<TokenPayload, 'id' | 'role'>,
+) {
+  if (actor.role === 'STAFF') {
+    return;
+  }
+  if (issue.reporterId !== actor.id) {
+    throw new ServiceError(403, 'Forbidden: you can only modify your own issues');
+  }
+}
+
+export async function createIssue(input: CreateIssueInput, reporterId: number) {
   return prisma.issue.create({
     data: {
       title: input.title,
@@ -46,14 +59,20 @@ export async function createIssue(input: CreateIssueInput, reporterId?: number) 
       category: input.category,
       priority: input.priority,
       status: 'OPEN',
-      reporterId: reporterId ?? null,
+      reporterId,
     },
     include: issueInclude,
   });
 }
 
-export async function updateIssue(id: number, input: UpdateIssueInput) {
-  await getIssueById(id);
+export async function updateIssue(
+  id: number,
+  input: UpdateIssueInput,
+  actor: Pick<TokenPayload, 'id' | 'role'>,
+) {
+  const existing = await getIssueById(id);
+  assertCanModifyIssue(existing, actor);
+
   return prisma.issue.update({
     where: { id },
     data: {
@@ -64,7 +83,11 @@ export async function updateIssue(id: number, input: UpdateIssueInput) {
   });
 }
 
-export async function deleteIssue(id: number) {
-  await getIssueById(id);
+export async function deleteIssue(
+  id: number,
+  actor: Pick<TokenPayload, 'id' | 'role'>,
+) {
+  const existing = await getIssueById(id);
+  assertCanModifyIssue(existing, actor);
   await prisma.issue.delete({ where: { id } });
 }
