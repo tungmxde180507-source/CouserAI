@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { authApi, getStoredToken, issuesApi, setStoredToken } from './api/client';
 import { AuthModal } from './components/AuthModal';
 import {
@@ -15,7 +15,9 @@ import {
   STATUS_LABELS,
   type AuthUser,
   type Issue,
+  type IssueCategory,
   type IssueFormPayload,
+  type IssueStatus,
 } from './types';
 
 export default function App() {
@@ -27,6 +29,10 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
   const [dark, setDark] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<IssueStatus | ''>('');
+  const [categoryFilter, setCategoryFilter] = useState<IssueCategory | ''>('');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -44,22 +50,35 @@ export default function App() {
       });
   }, []);
 
-  async function loadIssues() {
+  const loadIssues = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await issuesApi.list();
+      const data = await issuesApi.list({
+        q: searchQuery,
+        status: statusFilter,
+        category: categoryFilter,
+      });
       setIssues(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load issues');
     } finally {
       setLoading(false);
     }
-  }
+  }, [searchQuery, statusFilter, categoryFilter]);
 
   useEffect(() => {
     void loadIssues();
-  }, []);
+  }, [loadIssues]);
+
+  const metrics = useMemo(() => {
+    return {
+      total: issues.length,
+      open: issues.filter((i) => i.status === 'OPEN').length,
+      inProgress: issues.filter((i) => i.status === 'IN_PROGRESS').length,
+      resolved: issues.filter((i) => i.status === 'RESOLVED').length,
+    };
+  }, [issues]);
 
   function canModify(issue: Issue): boolean {
     if (!user) return false;
@@ -76,6 +95,16 @@ export default function App() {
     }
   }
 
+  async function handleQuickStatus(issue: Issue, nextStatus: IssueStatus) {
+    setError(null);
+    try {
+      const updated = await issuesApi.update(issue.id, { status: nextStatus });
+      setIssues((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update status');
+    }
+  }
+
   async function handleDelete(issue: Issue) {
     setError(null);
     try {
@@ -85,6 +114,8 @@ export default function App() {
       setError(err instanceof Error ? err.message : 'Unable to delete issue');
     }
   }
+
+  const hasFilters = Boolean(searchQuery || statusFilter || categoryFilter);
 
   return (
     <div className="shell">
@@ -165,6 +196,77 @@ export default function App() {
         </div>
       </header>
 
+      <section className="stats-grid" aria-label="Issue summary metrics">
+        <div className="stat-card">
+          <div className="stat-label">Matching Tickets</div>
+          <div className="stat-value">{metrics.total}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Open</div>
+          <div className="stat-value">{metrics.open}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">In Progress</div>
+          <div className="stat-value">{metrics.inProgress}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Resolved</div>
+          <div className="stat-value">{metrics.resolved}</div>
+        </div>
+      </section>
+
+      <section className="toolbar" aria-label="Filter facility issues">
+        <div className="toolbar-filters">
+          <input
+            type="search"
+            className="input input-search"
+            aria-label="Search issues"
+            placeholder="Search by room (BE-301), title, or description..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <select
+            className="select"
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as IssueStatus | '')}
+          >
+            <option value="">All Statuses</option>
+            {(Object.keys(STATUS_LABELS) as IssueStatus[]).map((key) => (
+              <option key={key} value={key}>
+                {STATUS_LABELS[key]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="select"
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as IssueCategory | '')}
+          >
+            <option value="">All Categories</option>
+            {(Object.keys(CATEGORY_LABELS) as IssueCategory[]).map((key) => (
+              <option key={key} value={key}>
+                {CATEGORY_LABELS[key]}
+              </option>
+            ))}
+          </select>
+        </div>
+        {hasFilters && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              setSearchQuery('');
+              setStatusFilter('');
+              setCategoryFilter('');
+            }}
+          >
+            Reset Filters
+          </button>
+        )}
+      </section>
+
       {error && (
         <div className="alert-error" role="alert">
           {error}
@@ -176,7 +278,11 @@ export default function App() {
           <div className="empty-state">Loading facility issues...</div>
         ) : issues.length === 0 ? (
           <div className="empty-state">
-            <p>No facility issues reported yet.</p>
+            <p>
+              {hasFilters
+                ? 'No facility issues match your current filters.'
+                : 'No facility issues reported yet.'}
+            </p>
           </div>
         ) : (
           <div className="issue-list">
@@ -205,6 +311,24 @@ export default function App() {
                   </span>
                   {canModify(issue) && (
                     <div className="issue-actions">
+                      {issue.status === 'OPEN' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => void handleQuickStatus(issue, 'IN_PROGRESS')}
+                        >
+                          Start Repair
+                        </button>
+                      )}
+                      {issue.status !== 'RESOLVED' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => void handleQuickStatus(issue, 'RESOLVED')}
+                        >
+                          Mark Resolved
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-sm"

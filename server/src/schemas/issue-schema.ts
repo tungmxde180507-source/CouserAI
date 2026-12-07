@@ -11,6 +11,21 @@ export const ISSUE_CATEGORIES = [
 export const ISSUE_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
 export const ISSUE_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED'] as const;
 
+export const listIssuesQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  room: z.string().trim().max(20).optional(),
+  category: z
+    .enum(ISSUE_CATEGORIES, {
+      errorMap: () => ({ message: 'Invalid category filter' }),
+    })
+    .optional(),
+  status: z
+    .enum(ISSUE_STATUSES, {
+      errorMap: () => ({ message: 'Invalid status filter' }),
+    })
+    .optional(),
+});
+
 export const createIssueSchema = z.object({
   title: z
     .string({ required_error: 'Title is required' })
@@ -77,5 +92,6 @@ export const updateIssueSchema = z
     message: 'At least one field must be provided for update',
   });
 
+export type ListIssuesQuery = z.infer<typeof listIssuesQuerySchema>;
 export type CreateIssueInput = z.infer<typeof createIssueSchema>;
 export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;

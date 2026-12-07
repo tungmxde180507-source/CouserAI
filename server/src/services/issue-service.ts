@@ -1,6 +1,11 @@
+import type { Prisma } from '@prisma/client';
 import type { TokenPayload } from '../lib/auth';
 import { prisma } from '../lib/prisma';
-import type { CreateIssueInput, UpdateIssueInput } from '../schemas/issue-schema';
+import type {
+  CreateIssueInput,
+  ListIssuesQuery,
+  UpdateIssueInput,
+} from '../schemas/issue-schema';
 
 export class ServiceError extends Error {
   status: number;
@@ -20,11 +25,35 @@ const issueInclude = {
   },
 } as const;
 
-export async function listIssues() {
-  return prisma.issue.findMany({
+export async function listIssues(filters: ListIssuesQuery = {}) {
+  const where: Prisma.IssueWhereInput = {};
+  if (filters.status) {
+    where.status = filters.status;
+  }
+  if (filters.category) {
+    where.category = filters.category;
+  }
+  if (filters.room) {
+    where.room = filters.room.toUpperCase();
+  }
+
+  const rows = await prisma.issue.findMany({
+    where,
     include: issueInclude,
     orderBy: { createdAt: 'desc' },
   });
+
+  if (!filters.q) {
+    return rows;
+  }
+
+  const needle = filters.q.toLowerCase();
+  return rows.filter(
+    (item) =>
+      item.title.toLowerCase().includes(needle) ||
+      item.room.toLowerCase().includes(needle) ||
+      item.description.toLowerCase().includes(needle),
+  );
 }
 
 export async function getIssueById(id: number) {
