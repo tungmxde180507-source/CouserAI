@@ -1,8 +1,32 @@
-import type { Issue, IssueFormPayload } from '../types';
+import type { AuthUser, Issue, IssueFormPayload, UserRole } from '../types';
+
+const TOKEN_STORAGE_KEY = 'campusfix:token';
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null) {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...((init?.headers as Record<string, string>) || {}),
   };
 
@@ -17,6 +41,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return body as T;
 }
+
+export const authApi = {
+  register: (payload: { email: string; name: string; password: string; role: UserRole }) =>
+    request<{ user: AuthUser; token: string }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { email: string; password: string }) =>
+    request<{ user: AuthUser; token: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  me: () => request<{ user: AuthUser }>('/api/auth/me'),
+};
 
 export const issuesApi = {
   list: () => request<Issue[]>('/api/issues'),

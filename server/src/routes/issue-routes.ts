@@ -1,4 +1,8 @@
 import { Router, type Request, type Response } from 'express';
+import {
+  requireAuth,
+  type AuthenticatedRequest,
+} from '../middleware/auth-middleware';
 import { createIssueSchema, updateIssueSchema } from '../schemas/issue-schema';
 import {
   createIssue,
@@ -46,21 +50,21 @@ issueRouter.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-issueRouter.post('/', async (req: Request, res: Response) => {
+issueRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const parsed = createIssueSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid input' });
       return;
     }
-    const created = await createIssue(parsed.data);
+    const created = await createIssue(parsed.data, req.user!.id);
     res.status(201).json(created);
   } catch (err) {
     handleRouteError(res, err);
   }
 });
 
-issueRouter.put('/:id', async (req: Request, res: Response) => {
+issueRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseId(String(req.params.id));
     const parsed = updateIssueSchema.safeParse(req.body);
@@ -68,17 +72,17 @@ issueRouter.put('/:id', async (req: Request, res: Response) => {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid input' });
       return;
     }
-    const updated = await updateIssue(id, parsed.data);
+    const updated = await updateIssue(id, parsed.data, req.user!);
     res.json(updated);
   } catch (err) {
     handleRouteError(res, err);
   }
 });
 
-issueRouter.delete('/:id', async (req: Request, res: Response) => {
+issueRouter.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = parseId(String(req.params.id));
-    await deleteIssue(id);
+    await deleteIssue(id, req.user!);
     res.status(204).send();
   } catch (err) {
     handleRouteError(res, err);

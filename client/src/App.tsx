@@ -1,26 +1,48 @@
 import { useEffect, useState } from 'react';
-import { issuesApi } from './api/client';
+import { authApi, getStoredToken, issuesApi, setStoredToken } from './api/client';
+import { AuthModal } from './components/AuthModal';
 import {
   BuildingIcon,
   EditIcon,
   PlusIcon,
   SunMoonIcon,
   TrashIcon,
+  UserIcon,
 } from './components/Icons';
 import { IssueFormModal } from './components/IssueFormModal';
-import { CATEGORY_LABELS, STATUS_LABELS, type Issue, type IssueFormPayload } from './types';
+import {
+  CATEGORY_LABELS,
+  STATUS_LABELS,
+  type AuthUser,
+  type Issue,
+  type IssueFormPayload,
+} from './types';
 
 export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   }, [dark]);
+
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) return;
+    authApi
+      .me()
+      .then((res) => setUser(res.user))
+      .catch(() => {
+        setStoredToken(null);
+        setUser(null);
+      });
+  }, []);
 
   async function loadIssues() {
     setLoading(true);
@@ -38,6 +60,11 @@ export default function App() {
   useEffect(() => {
     void loadIssues();
   }, []);
+
+  function canModify(issue: Issue): boolean {
+    if (!user) return false;
+    return user.role === 'STAFF' || issue.reporterId === user.id;
+  }
 
   async function handleSave(payload: IssueFormPayload) {
     if (editingIssue) {
@@ -82,10 +109,52 @@ export default function App() {
             <SunMoonIcon dark={dark} />
             {dark ? 'Light' : 'Dark'}
           </button>
+
+          {user ? (
+            <>
+              <span className="user-pill">
+                <UserIcon />
+                <strong>{user.name}</strong>
+                <span>({user.role})</span>
+              </span>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setStoredToken(null);
+                  setUser(null);
+                }}
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setAuthModalMode('login')}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setAuthModalMode('register')}
+              >
+                Sign Up
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => {
+              if (!user) {
+                setAuthModalMode('login');
+                return;
+              }
               setEditingIssue(null);
               setModalOpen(true);
             }}
@@ -130,28 +199,33 @@ export default function App() {
                 <p className="issue-desc">{issue.description}</p>
 
                 <div className="issue-footer">
-                  <span>Reported {new Date(issue.createdAt).toLocaleDateString()}</span>
-                  <div className="issue-actions">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => {
-                        setEditingIssue(issue);
-                        setModalOpen(true);
-                      }}
-                    >
-                      <EditIcon />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
-                      onClick={() => void handleDelete(issue)}
-                    >
-                      <TrashIcon />
-                      Delete
-                    </button>
-                  </div>
+                  <span>
+                    Reported by {issue.reporter?.name ?? 'Campus Member'} ·{' '}
+                    {new Date(issue.createdAt).toLocaleDateString()}
+                  </span>
+                  {canModify(issue) && (
+                    <div className="issue-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setEditingIssue(issue);
+                          setModalOpen(true);
+                        }}
+                      >
+                        <EditIcon />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger"
+                        onClick={() => void handleDelete(issue)}
+                      >
+                        <TrashIcon />
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -164,6 +238,17 @@ export default function App() {
           initialIssue={editingIssue}
           onClose={() => setModalOpen(false)}
           onSubmit={handleSave}
+        />
+      )}
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onSuccess={(authedUser, token) => {
+            setStoredToken(token);
+            setUser(authedUser);
+          }}
         />
       )}
     </div>
