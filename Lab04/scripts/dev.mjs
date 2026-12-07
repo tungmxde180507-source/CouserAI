@@ -1,20 +1,25 @@
 import { spawn } from 'node:child_process';
 
 const isWin = process.platform === 'win32';
-const npmCmd = isWin ? 'npm.cmd' : 'npm';
 
-const procs = [
-  spawn(npmCmd, ['run', 'dev', '--workspace=server'], {
-    stdio: 'inherit',
-    shell: isWin,
+function spawnWorkspace(workspace) {
+  if (isWin) {
+    return spawn(
+      'cmd.exe',
+      ['/d', '/s', '/c', `npm.cmd run dev --workspace=${workspace}`],
+      {
+        stdio: ['ignore', 'inherit', 'inherit'],
+        env: { ...process.env },
+      },
+    );
+  }
+  return spawn('npm', ['run', 'dev', `--workspace=${workspace}`], {
+    stdio: ['ignore', 'inherit', 'inherit'],
     env: { ...process.env },
-  }),
-  spawn(npmCmd, ['run', 'dev', '--workspace=client'], {
-    stdio: 'inherit',
-    shell: isWin,
-    env: { ...process.env },
-  }),
-];
+  });
+}
+
+const procs = [spawnWorkspace('server'), spawnWorkspace('client')];
 
 function shutdown(code = 0) {
   for (const p of procs) {
