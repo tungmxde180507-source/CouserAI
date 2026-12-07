@@ -1,6 +1,20 @@
-import type { AuthUser, Issue, IssueFormPayload, UserRole } from '../types';
+import type {
+  AuthUser,
+  Issue,
+  IssueCategory,
+  IssueFormPayload,
+  IssueStatus,
+  UserRole,
+} from '../types';
 
 const TOKEN_STORAGE_KEY = 'campusfix:token';
+
+export interface IssueFilters {
+  q?: string;
+  status?: IssueStatus | '';
+  category?: IssueCategory | '';
+  room?: string;
+}
 
 export function getStoredToken(): string | null {
   try {
@@ -57,7 +71,15 @@ export const authApi = {
 };
 
 export const issuesApi = {
-  list: () => request<Issue[]>('/api/issues'),
+  list: (filters?: IssueFilters) => {
+    const params = new URLSearchParams();
+    if (filters?.q?.trim()) params.set('q', filters.q.trim());
+    if (filters?.status) params.set('status', filters.status);
+    if (filters?.category) params.set('category', filters.category);
+    if (filters?.room?.trim()) params.set('room', filters.room.trim());
+    const qs = params.toString();
+    return request<Issue[]>(qs ? `/api/issues?${qs}` : '/api/issues');
+  },
   create: (payload: IssueFormPayload) =>
     request<Issue>('/api/issues', {
       method: 'POST',

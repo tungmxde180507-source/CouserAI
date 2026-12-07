@@ -1,0 +1,23 @@
+# AI Engineering Log – Mai Xuân Tùng (Team CampusFix)
+
+> Student ID: DE180507 · Role: Tech Lead
+
+### 2026-12-03 – Session 3: US-02 Authentication & Server-Side Ownership (`feat/us-02-auth-permissions`)
+- **Goal:** Add user registration/login with hashed passwords and enforce server-side owner-only edit/delete on facility issues (`401` / `403`).
+- **Key prompt(s):**
+  > "Implement US-02 from docs/PRD.md following CLAUDE.md. Propose a step-by-step plan first. Use Node native `crypto.scryptSync` + HMAC-SHA256 bearer tokens (no extra auth libraries). Enforce ownership in `issue-service.ts` so `STUDENT` users can only edit/delete their own issues while `STAFF` can triage any issue."
+- **What the agent did:** Created `server/src/lib/auth.ts`, `auth-schema.ts`, `auth-service.ts`, `auth-middleware.ts`, `auth-routes.ts`, and React `AuthModal.tsx`.
+- **What I checked:** Inspected every diff line, verified `npm run lint` and `npm run build`, and tested `POST /api/auth/register`, unauthenticated `POST /api/issues` (`401`), and cross-user `DELETE /api/issues/:id` (`403`).
+- **What was wrong / what I changed:** The initial draft compared HMAC signatures with `===` instead of `crypto.timingSafeEqual`, and checked ownership on `PUT` while forgetting `DELETE`. I extracted `assertCanModifyIssue()` in `issue-service.ts` and called it in both `updateIssue` and `deleteIssue`. Also added a rule to `CLAUDE.md` requiring server-side ownership enforcement on all mutating services.
+- **What I learned:** Hiding Edit/Delete buttons in React is UX, not security—authorization rules belong in the service layer so every route and test goes through one check.
+
+---
+
+### 2026-12-07 – Session 4: Test-First US-04 Issue Comments & Weak-Test Hunt (`feat/us-04-issue-comments`)
+- **Goal:** Build `US-04` (Issue Comments CRUD) strictly test-first (Red → Green), configure Vitest + Supertest + Playwright + GitHub Actions CI, and fix a weak test.
+- **Key prompt(s):**
+  > "Implement US-04 so that the failing tests in `server/tests/comments.api.test.ts` pass. You must NOT modify the test files. Use a separate `file:./test.db` database so `dev.db` is never touched."
+- **What the agent did:** Implemented `comment-schema.ts`, `comment-service.ts`, `comment-routes.ts`, and `IssueDetailDrawer.tsx` comment thread UI, turning all pre-written Supertest cases green without altering `comments.api.test.ts`.
+- **What I checked:** Verified git log order (`test: US-04 acceptance tests (failing)` committed before implementation), checked `git diff server/tests/comments.api.test.ts` was empty during implementation, and ran `npm test` + `npm run test:e2e`.
+- **What was wrong / what I changed (Weak-Test Hunt):** In our initial `issues.api.test.ts` draft, the delete test only asserted `expect(res.status).toBeDefined()` on happy-path deletion—which would pass even on a `500` or `403`! I replaced it with explicit assertions: `expect(forbiddenRes.status).toBe(403)` when Student B attempts deletion, verify `GET /api/issues/:id` still returns `200`, then `expect(ownerRes.status).toBe(204)` when Owner A deletes and verify `GET /api/issues/:id` returns `404`.
+- **What I learned:** Writing failing acceptance tests before letting the agent touch production code stops scope drift and immediately exposes weak assertions.

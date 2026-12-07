@@ -3,7 +3,11 @@ import {
   requireAuth,
   type AuthenticatedRequest,
 } from '../middleware/auth-middleware';
-import { createIssueSchema, updateIssueSchema } from '../schemas/issue-schema';
+import {
+  createIssueSchema,
+  listIssuesQuerySchema,
+  updateIssueSchema,
+} from '../schemas/issue-schema';
 import {
   createIssue,
   deleteIssue,
@@ -31,9 +35,28 @@ function handleRouteError(res: Response, err: unknown) {
   res.status(500).json({ error: 'Internal server error' });
 }
 
-issueRouter.get('/', async (_req: Request, res: Response) => {
+issueRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const issues = await listIssues();
+    const rawQuery = {
+      q: typeof req.query.q === 'string' && req.query.q ? req.query.q : undefined,
+      room: typeof req.query.room === 'string' && req.query.room ? req.query.room : undefined,
+      category:
+        typeof req.query.category === 'string' && req.query.category
+          ? req.query.category
+          : undefined,
+      status:
+        typeof req.query.status === 'string' && req.query.status
+          ? req.query.status
+          : undefined,
+    };
+
+    const parsed = listIssuesQuerySchema.safeParse(rawQuery);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid query filters' });
+      return;
+    }
+
+    const issues = await listIssues(parsed.data);
     res.json(issues);
   } catch (err) {
     handleRouteError(res, err);
