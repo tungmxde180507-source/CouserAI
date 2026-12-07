@@ -3,12 +3,14 @@ import { authApi, getStoredToken, issuesApi, setStoredToken } from './api/client
 import { AuthModal } from './components/AuthModal';
 import {
   BuildingIcon,
+  CommentIcon,
   EditIcon,
   PlusIcon,
   SunMoonIcon,
   TrashIcon,
   UserIcon,
 } from './components/Icons';
+import { IssueDetailModal } from './components/IssueDetailModal';
 import { IssueFormModal } from './components/IssueFormModal';
 import {
   CATEGORY_LABELS,
@@ -28,6 +30,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   const [editingIssue, setEditingIssue] = useState<Issue | null>(null);
+  const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
   const [dark, setDark] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -114,6 +117,14 @@ export default function App() {
       setError(err instanceof Error ? err.message : 'Unable to delete issue');
     }
   }
+
+  const handleCommentCountChange = useCallback((issueId: number, count: number) => {
+    setIssues((prev) =>
+      prev.map((item) =>
+        item.id === issueId ? { ...item, _count: { comments: count } } : item,
+      ),
+    );
+  }, []);
 
   const hasFilters = Boolean(searchQuery || statusFilter || categoryFilter);
 
@@ -309,47 +320,58 @@ export default function App() {
                     Reported by {issue.reporter?.name ?? 'Campus Member'} ·{' '}
                     {new Date(issue.createdAt).toLocaleDateString()}
                   </span>
-                  {canModify(issue) && (
-                    <div className="issue-actions">
-                      {issue.status === 'OPEN' && (
+                  <div className="issue-actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setSelectedIssue(issue)}
+                    >
+                      <CommentIcon />
+                      Comments ({issue._count?.comments ?? 0})
+                    </button>
+
+                    {canModify(issue) && (
+                      <>
+                        {issue.status === 'OPEN' && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => void handleQuickStatus(issue, 'IN_PROGRESS')}
+                          >
+                            Start Repair
+                          </button>
+                        )}
+                        {issue.status !== 'RESOLVED' && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => void handleQuickStatus(issue, 'RESOLVED')}
+                          >
+                            Mark Resolved
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-sm"
-                          onClick={() => void handleQuickStatus(issue, 'IN_PROGRESS')}
+                          onClick={() => {
+                            setEditingIssue(issue);
+                            setModalOpen(true);
+                          }}
                         >
-                          Start Repair
+                          <EditIcon />
+                          Edit
                         </button>
-                      )}
-                      {issue.status !== 'RESOLVED' && (
                         <button
                           type="button"
-                          className="btn btn-sm"
-                          onClick={() => void handleQuickStatus(issue, 'RESOLVED')}
+                          className="btn btn-sm btn-danger"
+                          onClick={() => void handleDelete(issue)}
                         >
-                          Mark Resolved
+                          <TrashIcon />
+                          Delete
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => {
-                          setEditingIssue(issue);
-                          setModalOpen(true);
-                        }}
-                      >
-                        <EditIcon />
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-danger"
-                        onClick={() => void handleDelete(issue)}
-                      >
-                        <TrashIcon />
-                        Delete
-                      </button>
-                    </div>
-                  )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
@@ -362,6 +384,19 @@ export default function App() {
           initialIssue={editingIssue}
           onClose={() => setModalOpen(false)}
           onSubmit={handleSave}
+        />
+      )}
+
+      {selectedIssue && (
+        <IssueDetailModal
+          issue={selectedIssue}
+          currentUser={user}
+          onClose={() => setSelectedIssue(null)}
+          onCommentCountChange={handleCommentCountChange}
+          onRequireSignIn={() => {
+            setSelectedIssue(null);
+            setAuthModalMode('login');
+          }}
         />
       )}
 

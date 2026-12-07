@@ -16,6 +16,16 @@ export interface AuthUser {
   role: UserRole;
 }
 
+export interface IssueComment {
+  id: number;
+  content: string;
+  issueId: number;
+  authorId: number;
+  author: AuthUser;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Issue {
   id: number;
   title: string;
