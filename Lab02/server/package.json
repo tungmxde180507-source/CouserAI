@@ -9,8 +9,8 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
+    "db:push": "node scripts/prisma-cli.mjs db push",
+    "db:migrate": "node scripts/prisma-cli.mjs migrate dev",
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {

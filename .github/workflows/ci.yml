@@ -1,4 +1,4 @@
-name: CI
+name: CI (Lab04)
 
 on:
   pull_request:
@@ -8,12 +8,16 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
           cache: npm
+          cache-dependency-path: Lab04/package-lock.json
       - run: npm ci
       - run: npm run db:generate
       - run: npm run lint --if-present
