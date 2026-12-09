@@ -1,0 +1,157 @@
+import {
+  CATEGORY_LABELS,
+  type AnalyticsOverview,
+  type Issue,
+  type IssueCategory,
+} from '../../types';
+import { DownloadIcon } from '../Icons';
+
+interface Props {
+  analytics: AnalyticsOverview | null;
+  issues: Issue[];
+}
+
+function sanitizeCsvCell(raw: string): string {
+  const escaped = raw.replace(/"/g, '""');
+  const safe = /^[=+\-@]/.test(escaped) ? `'${escaped}` : escaped;
+  return `"${safe}"`;
+}
+
+export function AnalyticsAndAuditView({ analytics, issues }: Props) {
+  function handleExportCsv() {
+    const header = ['ID', 'Room', 'Title', 'Category', 'Priority', 'Status', 'SLA_Hours', 'Upvotes', 'Created_At'];
+    const rows = issues.map((i) => [
+      String(i.id),
+      sanitizeCsvCell(i.room),
+      sanitizeCsvCell(i.title),
+      i.category,
+      i.priority,
+      i.status,
+      String(i.slaHours ?? 24),
+      String(i.upvotes ?? 0),
+      i.createdAt,
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `campusfix-issues-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  if (!analytics) {
+    return <div className="empty-state">Loading facility analytics...</div>;
+  }
+
+  const categories = Object.keys(CATEGORY_LABELS) as IssueCategory[];
+  const maxCategoryCount = Math.max(
+    1,
+    ...categories.map((cat) => analytics.byCategory[cat] ?? 0),
+  );
+
+  return (
+    <div className="analytics-layout" role="region" aria-label="Facility analytics and audit log">
+      <div className="analytics-two-col">
+        <section className="issue-card">
+          <div className="issue-header">
+            <h2 className="issue-title">Fault Distribution by Equipment Category</h2>
+            <button type="button" className="btn btn-sm" onClick={handleExportCsv}>
+              <DownloadIcon />
+              Export CSV ({issues.length})
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gap: 12, marginTop: 8 }}>
+            {categories.map((cat) => {
+              const count = analytics.byCategory[cat] ?? 0;
+              const widthPct = Math.round((count / maxCategoryCount) * 100);
+              return (
+                <div key={cat}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: '0.82rem',
+                      marginBottom: 4,
+                    }}
+                  >
+                    <span>{CATEGORY_LABELS[cat]}</span>
+                    <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{count}</strong>
+                  </div>
+                  <svg
+                    width="100%"
+                    height="10"
+                    role="img"
+                    aria-label={`${CATEGORY_LABELS[cat]}: ${count} tickets`}
+                  >
+                    <rect
+                      x="0"
+                      y="0"
+                      width="100%"
+                      height="10"
+                      rx="5"
+                      fill="var(--bg-elevated)"
+                    />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={`${Math.max(widthPct, count > 0 ? 6 : 0)}%`}
+                      height="10"
+                      rx="5"
+                      fill="var(--accent-primary)"
+                    />
+                  </svg>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="issue-card">
+          <h2 className="issue-title">SLA & Campus Readiness Summary</h2>
+          <div className="stats-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
+            <div className="stat-card">
+              <div className="stat-label">Resolution Rate</div>
+              <div className="stat-value">{analytics.totals.resolutionRate}%</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Monitored Classrooms</div>
+              <div className="stat-value">{analytics.totals.monitoredRooms}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">High Priority (4h SLA)</div>
+              <div className="stat-value">{analytics.byPriority.HIGH ?? 0}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Overdue SLA</div>
+              <div className="stat-value">{analytics.totals.overdueSla}</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="issue-card">
+        <h2 className="issue-title">Operational Audit Trail (Recent Activity)</h2>
+        {analytics.recentAuditLogs.length === 0 ? (
+          <p className="issue-desc">No audit events recorded yet.</p>
+        ) : (
+          <div className="comment-list" style={{ margin: 0 }}>
+            {analytics.recentAuditLogs.map((log) => (
+              <div key={log.id} className="comment-item">
+                <div className="comment-meta">
+                  <span>
+                    <strong>{log.action}</strong> · {log.actorName}
+                  </span>
+                  <span>{new Date(log.createdAt).toLocaleString()}</span>
+                </div>
+                <div style={{ fontSize: '0.85rem' }}>{log.details}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

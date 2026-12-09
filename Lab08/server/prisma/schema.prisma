@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int       @id @default(autoincrement())
+  email          String    @unique
+  name           String
+  passwordHash   String
+  role           String    @default("STUDENT")
+  createdAt      DateTime  @default(now())
+  reportedIssues Issue[]   @relation("ReportedIssues")
+  assignedIssues Issue[]   @relation("AssignedIssues")
+  comments       Comment[]
+}
+
+model Room {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  building  String
+  floor     Int
+  capacity  Int      @default(35)
+  equipment String
+  status    String   @default("OPERATIONAL")
+  createdAt DateTime @default(now())
+}
+
+model Issue {
+  id           Int       @id @default(autoincrement())
+  title        String
+  description  String
+  room         String
+  category     String
+  priority     String    @default("MEDIUM")
+  status       String    @default("OPEN")
+  upvotes      Int       @default(0)
+  slaHours     Int       @default(24)
+  aiTriageNote String?
+  reporterId   Int?
+  reporter     User?     @relation("ReportedIssues", fields: [reporterId], references: [id], onDelete: SetNull)
+  assigneeId   Int?
+  assignee     User?     @relation("AssignedIssues", fields: [assigneeId], references: [id], onDelete: SetNull)
+  comments     Comment[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([room])
+  @@index([status])
+  @@index([category])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  issueId   Int
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([issueId])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  action     String
+  entityType String
+  entityId   Int
+  actorName  String
+  details    String
+  createdAt  DateTime @default(now())
+}

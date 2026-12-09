@@ -1,0 +1,21 @@
+rules:
+  - id: campusfix-no-dangerously-set-inner-html
+    patterns:
+      - pattern: dangerouslySetInnerHTML
+    message: "Do not use dangerouslySetInnerHTML with user-supplied facility issue data (XSS risk)."
+    languages: [ts, generic]
+    severity: ERROR
+
+  - id: campusfix-no-prisma-raw-unsafe
+    pattern-either:
+      - pattern: $PRISMA.$queryRawUnsafe(...)
+      - pattern: $PRISMA.$executeRawUnsafe(...)
+    message: "Never build raw SQL strings with $queryRawUnsafe; use Prisma parameterized queries."
+    languages: [ts]
+    severity: ERROR
+
+  - id: campusfix-no-eval
+    pattern: eval(...)
+    message: "Dynamic code execution via eval() is forbidden."
+    languages: [ts, js]
+    severity: ERROR

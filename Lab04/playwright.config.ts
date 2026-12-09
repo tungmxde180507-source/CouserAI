@@ -38,6 +38,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       env: {
+        CLIENT_PORT: '5174',
         VITE_API_URL: 'http://localhost:3100',
       },
     },

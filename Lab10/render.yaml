@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: campusfix-api
+    runtime: node
+    plan: free
+    rootDir: Lab09
+    buildCommand: npm ci && npx prisma generate --schema=server/prisma/schema.postgres.prisma && npm run build --workspace=server && npx prisma migrate deploy --schema=server/prisma/schema.postgres.prisma
+    startCommand: npm run start --workspace=server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: STAFF_INVITE_CODE
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://campusfix-fpt.vercel.app

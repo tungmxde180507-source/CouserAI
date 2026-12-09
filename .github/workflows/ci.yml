@@ -1,4 +1,4 @@
-name: CI (Lab04)
+name: CI & Security (CampusFix v1.0 - Lab10)
 
 on:
   pull_request:
@@ -6,21 +6,35 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  verify-v1:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: Lab04
+        working-directory: Lab10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
           cache: npm
-          cache-dependency-path: Lab04/package-lock.json
+          cache-dependency-path: Lab10/package-lock.json
       - run: npm ci
       - run: npm run db:generate
+      - run: npm run security:scan
       - run: npm run lint --if-present
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  verify-bug-hunt-s8:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab08/bug-hunt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm install
+      - run: npm test

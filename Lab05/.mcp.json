@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    },
+    "campus-facility-weather": {
+      "command": "node",
+      "args": ["./mcp-campus/campus-mcp-server.mjs"]
+    }
+  }
+}
