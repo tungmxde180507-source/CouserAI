@@ -1,5 +1,5 @@
+import { useI18n } from '../../i18n';
 import {
-  CATEGORY_LABELS,
   type AnalyticsOverview,
   type Issue,
   type IssueCategory,
@@ -18,6 +18,8 @@ function sanitizeCsvCell(raw: string): string {
 }
 
 export function AnalyticsAndAuditView({ analytics, issues }: Props) {
+  const { lang, t } = useI18n();
+  const isVi = lang === 'vi';
   function handleExportCsv() {
     const header = [
       'ID',
@@ -57,7 +59,7 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
     return <div className="empty-state">Loading facility analytics...</div>;
   }
 
-  const categories = Object.keys(CATEGORY_LABELS) as IssueCategory[];
+  const categories = Object.keys(t.categories) as IssueCategory[];
   const maxCategoryCount = Math.max(
     1,
     ...categories.map((cat) => analytics.byCategory[cat] ?? 0),
@@ -68,10 +70,14 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
       <div className="analytics-two-col">
         <section className="issue-card">
           <div className="issue-header">
-            <h2 className="issue-title">Fault Distribution by Equipment Category</h2>
+            <h2 className="issue-title">
+              {isVi
+                ? 'Phân bổ Sự cố theo Hạng mục Thiết bị'
+                : 'Fault Distribution by Equipment Category'}
+            </h2>
             <button type="button" className="btn btn-sm" onClick={handleExportCsv}>
               <DownloadIcon />
-              Export Sanitized CSV ({issues.length})
+              {isVi ? `Xuất báo cáo CSV (${issues.length})` : `Export Sanitized CSV (${issues.length})`}
             </button>
           </div>
 
@@ -89,14 +95,14 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
                       marginBottom: 4,
                     }}
                   >
-                    <span>{CATEGORY_LABELS[cat]}</span>
+                    <span>{t.categories[cat]}</span>
                     <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{count} tickets</strong>
                   </div>
                   <svg
                     width="100%"
                     height="11"
                     role="img"
-                    aria-label={`${CATEGORY_LABELS[cat]}: ${count} tickets`}
+                    aria-label={`${t.categories[cat]}: ${count} tickets`}
                   >
                     <rect
                       x="0"
@@ -122,7 +128,9 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
         </section>
 
         <section className="issue-card">
-          <h2 className="issue-title">SLA & Campus Operational KPIs</h2>
+          <h2 className="issue-title">
+            {isVi ? 'Chỉ số SLA & Hiệu suất Vận hành' : 'SLA & Campus Operational KPIs'}
+          </h2>
           <div className="stats-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
             <div className="stat-card">
               <div className="stat-label">SLA Compliance</div>
@@ -151,7 +159,11 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
       </div>
 
       <section className="issue-card">
-        <h2 className="issue-title">Immutable Operational Audit Trail ({analytics.recentAuditLogs.length})</h2>
+        <h2 className="issue-title">
+          {isVi
+            ? `Nhật ký Kiểm toán Vận hành Bất biến (${analytics.recentAuditLogs.length})`
+            : `Immutable Operational Audit Trail (${analytics.recentAuditLogs.length})`}
+        </h2>
         {analytics.recentAuditLogs.length === 0 ? (
           <p className="issue-desc">No audit events recorded yet.</p>
         ) : (

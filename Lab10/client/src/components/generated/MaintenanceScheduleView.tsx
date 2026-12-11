@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { maintenanceApi } from '../../api/client';
+import { useI18n } from '../../i18n';
 import {
-  CATEGORY_LABELS,
   type AuthUser,
   type IssueCategory,
   type MaintenanceStatus,
@@ -22,6 +22,8 @@ export function MaintenanceScheduleView({
   onTaskCreated,
   onTaskUpdated,
 }: Props) {
+  const { lang, t } = useI18n();
+  const isVi = lang === 'vi';
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [room, setRoom] = useState('BE-301');
@@ -74,10 +76,14 @@ export function MaintenanceScheduleView({
       <div className="toolbar" style={{ marginBottom: 0 }}>
         <div>
           <strong style={{ fontSize: '0.96rem' }}>
-            Preventive Maintenance & Asset Inspection Calendar ({tasks.length})
+            {isVi
+              ? `Lịch Bảo trì Định kỳ & Kiểm định Tài sản (${tasks.length})`
+              : `Preventive Maintenance & Asset Inspection Calendar (${tasks.length})`}
           </strong>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            Scheduled quarterly HVAC, projector laser, electrical breaker, and Wi-Fi 6E maintenance
+            {isVi
+              ? 'Kế hoạch bảo dưỡng định kỳ điều hòa HVAC, máy chiếu Laser, tủ điện và mạng Wi-Fi 6E'
+              : 'Scheduled quarterly HVAC, projector laser, electrical breaker, and Wi-Fi 6E maintenance'}
           </div>
         </div>
         {currentUser?.role === 'STAFF' && (
@@ -87,7 +93,13 @@ export function MaintenanceScheduleView({
             onClick={() => setShowForm((v) => !v)}
           >
             <PlusIcon />
-            {showForm ? 'Close Form' : 'Schedule Maintenance'}
+            {showForm
+              ? isVi
+                ? 'Đóng biểu mẫu'
+                : 'Close Form'
+              : isVi
+                ? 'Tạo lịch bảo trì'
+                : 'Schedule Maintenance'}
           </button>
         )}
       </div>
@@ -139,9 +151,9 @@ export function MaintenanceScheduleView({
                 value={category}
                 onChange={(e) => setCategory(e.target.value as IssueCategory)}
               >
-                {(Object.keys(CATEGORY_LABELS) as IssueCategory[]).map((k) => (
+                {(Object.keys(t.categories) as IssueCategory[]).map((k) => (
                   <option key={k} value={k}>
-                    {CATEGORY_LABELS[k]}
+                    {t.categories[k]}
                   </option>
                 ))}
               </select>

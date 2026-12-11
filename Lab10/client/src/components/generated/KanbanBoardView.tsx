@@ -1,6 +1,5 @@
+import { useI18n } from '../../i18n';
 import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
   type AuthUser,
   type Issue,
   type IssueStatus,
@@ -22,6 +21,7 @@ export function KanbanBoardView({
   onSelectIssue,
   onTransitionStatus,
 }: Props) {
+  const { lang, t } = useI18n();
   function canChange(issue: Issue): boolean {
     if (!currentUser) return false;
     return currentUser.role === 'STAFF' || issue.reporterId === currentUser.id;
@@ -32,14 +32,18 @@ export function KanbanBoardView({
       {COLUMNS.map((status, colIndex) => {
         const colItems = issues.filter((item) => item.status === status);
         return (
-          <section key={status} className="kanban-column" aria-label={STATUS_LABELS[status]}>
+          <section key={status} className="kanban-column" aria-label={t.statuses[status]}>
             <header className="kanban-col-header">
-              <span className={`badge badge-${status}`}>{STATUS_LABELS[status]}</span>
+              <span className={`badge badge-${status}`}>{t.statuses[status]}</span>
               <span className="kanban-count">{colItems.length}</span>
             </header>
 
             {colItems.length === 0 ? (
-              <p className="kanban-empty">No tickets in {STATUS_LABELS[status]}</p>
+              <p className="kanban-empty">
+                {lang === 'vi'
+                  ? `Không có sự cố ở cột ${t.statuses[status]}`
+                  : `No tickets in ${t.statuses[status]}`}
+              </p>
             ) : (
               <div className="kanban-cards">
                 {colItems.map((issue) => (
@@ -53,8 +57,10 @@ export function KanbanBoardView({
 
                     <h3 className="kanban-card-title">{issue.title}</h3>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {CATEGORY_LABELS[issue.category]} ·{' '}
-                      {issue.assignee ? `Tech: ${issue.assignee.name}` : 'Unassigned'}
+                      {t.categories[issue.category]} ·{' '}
+                      {issue.assignee
+                        ? `${lang === 'vi' ? 'KTV' : 'Tech'}: ${issue.assignee.name}`
+                        : t.unassigned}
                     </div>
 
                     <div className="kanban-card-actions">
@@ -73,9 +79,9 @@ export function KanbanBoardView({
                           onClick={() =>
                             void onTransitionStatus(issue, COLUMNS[colIndex - 1])
                           }
-                          aria-label={`Move ${issue.title} to ${STATUS_LABELS[COLUMNS[colIndex - 1]]}`}
+                          aria-label={`Move ${issue.title} to ${t.statuses[COLUMNS[colIndex - 1]]}`}
                         >
-                          ← {STATUS_LABELS[COLUMNS[colIndex - 1]]}
+                          ← {t.statuses[COLUMNS[colIndex - 1]]}
                         </button>
                       )}
 
@@ -86,9 +92,9 @@ export function KanbanBoardView({
                           onClick={() =>
                             void onTransitionStatus(issue, COLUMNS[colIndex + 1])
                           }
-                          aria-label={`Move ${issue.title} to ${STATUS_LABELS[COLUMNS[colIndex + 1]]}`}
+                          aria-label={`Move ${issue.title} to ${t.statuses[COLUMNS[colIndex + 1]]}`}
                         >
-                          {STATUS_LABELS[COLUMNS[colIndex + 1]]} →
+                          {t.statuses[COLUMNS[colIndex + 1]]} →
                         </button>
                       )}
                     </div>

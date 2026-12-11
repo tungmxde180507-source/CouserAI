@@ -27,6 +27,7 @@ import {
   ClockIcon,
   CommentIcon,
   EditIcon,
+  GlobeIcon,
   HomeGridIcon,
   ListFeedIcon,
   MapBlueprintIcon,
@@ -42,8 +43,13 @@ import {
 import { IssueDetailModal } from './components/IssueDetailModal';
 import { IssueFormModal } from './components/IssueFormModal';
 import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
+  getInitialLang,
+  LanguageContext,
+  saveLang,
+  TRANSLATIONS,
+  type Lang,
+} from './i18n';
+import {
   type AnalyticsOverview,
   type AuthUser,
   type CampusRoom,
@@ -63,38 +69,23 @@ type ActiveView =
   | 'analytics'
   | 'evidence';
 
-const VIEW_HEADERS: Record<ActiveView, { title: string; subtitle: string }> = {
-  overview: {
-    title: 'Executive Command Overview',
-    subtitle: 'Real-time 7-day facility telemetry, building readiness & 4h-SLA dispatch queue',
-  },
-  list: {
-    title: 'Facility Ticket Workbench',
-    subtitle: 'Search, triage, upvote, assign technicians, and manage campus equipment incidents',
-  },
-  kanban: {
-    title: 'Tactical Kanban Dispatch Board',
-    subtitle: 'Move classroom tickets across Open, In Progress, and Resolved SLA stages',
-  },
-  rooms: {
-    title: 'Interactive 4-Floor CAD Blueprint & Classrooms',
-    subtitle: 'Inspect Alpha, Beta, Gamma & Delta architectural floor plans and installed assets',
-  },
-  maintenance: {
-    title: 'Preventive Maintenance & Asset Calendar',
-    subtitle: 'Quarterly HVAC, laser projector, electrical distribution & Wi-Fi 6E maintenance',
-  },
-  analytics: {
-    title: 'SLA Intelligence & Immutable Audit Trail',
-    subtitle: 'Category fault ratios, sanitized CSV reporting, and chronological system logs',
-  },
-  evidence: {
-    title: 'Teacher Proof of Work & Oral Defense Console',
-    subtitle: 'Live API telemetry probes, S1–S10 prompt/diff audit log, and Q&A code walkthrough',
-  },
-};
-
 export default function App() {
+  const [lang, setLangState] = useState<Lang>(getInitialLang);
+  const t = TRANSLATIONS[lang];
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next);
+    saveLang(next);
+  }, []);
+
+  const toggleLang = useCallback(() => {
+    setLangState((prev) => {
+      const next: Lang = prev === 'en' ? 'vi' : 'en';
+      saveLang(next);
+      return next;
+    });
+  }, []);
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>('list');
   const [blueprintBuilding, setBlueprintBuilding] = useState<string>('Beta');
@@ -120,6 +111,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
   }, [dark]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('lang', lang);
+  }, [lang]);
 
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
@@ -206,15 +201,18 @@ export default function App() {
     return user.role === 'STAFF' || issue.reporterId === user.id;
   }
 
-  function openReportIssueModal(roomCode = '') {
-    if (!user) {
-      setAuthModalMode('login');
-      return;
-    }
-    setEditingIssue(null);
-    setPrefillRoom(roomCode);
-    setModalOpen(true);
-  }
+  const openReportIssueModal = useCallback(
+    (roomCode = '') => {
+      if (!user) {
+        setAuthModalMode('login');
+        return;
+      }
+      setEditingIssue(null);
+      setPrefillRoom(roomCode);
+      setModalOpen(true);
+    },
+    [user],
+  );
 
   async function handleDemoQuickLogin(email: string) {
     setError(null);
@@ -292,623 +290,670 @@ export default function App() {
       {
         id: 'nav-overview',
         group: 'View',
-        label: 'Open Executive Command Overview',
+        label: lang === 'vi' ? 'Mở Tổng quan Điều hành' : 'Open Executive Command Overview',
         hint: 'G O',
         onSelect: () => setActiveView('overview'),
       },
       {
         id: 'nav-list',
         group: 'View',
-        label: 'Open Ticket Feed Workbench',
+        label: lang === 'vi' ? 'Mở Danh sách Sự cố' : 'Open Ticket Feed Workbench',
         hint: 'G L',
         onSelect: () => setActiveView('list'),
       },
       {
         id: 'nav-kanban',
         group: 'View',
-        label: 'Open Tactical Kanban Dispatch Board',
+        label: lang === 'vi' ? 'Mở Bảng tiến độ Kanban' : 'Open Tactical Kanban Dispatch Board',
         hint: 'G K',
         onSelect: () => setActiveView('kanban'),
       },
       {
         id: 'nav-rooms',
         group: 'Blueprint',
-        label: 'Open 4-Floor Campus CAD Blueprint (Alpha/Beta/Gamma/Delta)',
+        label:
+          lang === 'vi'
+            ? 'Mở Bản đồ Mặt bằng CAD 4 Tầng (Alpha/Beta/Gamma/Delta)'
+            : 'Open 4-Floor Campus CAD Blueprint (Alpha/Beta/Gamma/Delta)',
         hint: 'G M',
         onSelect: () => setActiveView('rooms'),
       },
       {
         id: 'nav-pm',
         group: 'Operations',
-        label: 'Open Preventive Maintenance & Asset Schedule',
+        label:
+          lang === 'vi'
+            ? 'Mở Lịch Bảo trì Định kỳ & Thiết bị'
+            : 'Open Preventive Maintenance & Asset Schedule',
         hint: 'G P',
         onSelect: () => setActiveView('maintenance'),
       },
       {
         id: 'nav-proof',
         group: 'Defense',
-        label: 'Open Teacher Proof & Defense Console (S1–S10)',
+        label:
+          lang === 'vi'
+            ? 'Mở Trung tâm Chứng minh Bài làm & Bảo vệ (S1–S10)'
+            : 'Open Teacher Proof & Defense Console (S1–S10)',
         hint: 'G D',
         onSelect: () => setActiveView('evidence'),
       },
       {
         id: 'act-report',
         group: 'Action',
-        label: 'Report New Classroom Facility Issue (Smart AI Triage)',
+        label:
+          lang === 'vi'
+            ? 'Báo cáo Sự cố Phòng học Mới (Smart AI Triage)'
+            : 'Report New Classroom Facility Issue (Smart AI Triage)',
         hint: 'N',
         onSelect: () => openReportIssueModal(''),
       },
       {
+        id: 'act-lang',
+        group: 'Language',
+        label:
+          lang === 'vi'
+            ? 'Chuyển sang Tiếng Anh (Switch to English)'
+            : 'Switch to Vietnamese (Chuyển sang Tiếng Việt)',
+        hint: 'L',
+        onSelect: () => toggleLang(),
+      },
+      {
         id: 'act-theme',
         group: 'Theme',
-        label: dark ? 'Switch to Crisp Academic Light Theme' : 'Switch to Midnight Dark Theme',
+        label: dark
+          ? lang === 'vi'
+            ? 'Chuyển giao diện Sáng'
+            : 'Switch to Crisp Academic Light Theme'
+          : lang === 'vi'
+            ? 'Chuyển giao diện Tối Midnight'
+            : 'Switch to Midnight Dark Theme',
         hint: 'T',
         onSelect: () => setDark((d) => !d),
       },
     ],
-    [dark, user],
+    [dark, lang, openReportIssueModal, toggleLang],
+  );
+
+  const i18nContextValue = useMemo(
+    () => ({ lang, setLang, toggleLang, t }),
+    [lang, setLang, toggleLang, t],
   );
 
   const hasFilters = Boolean(searchQuery || statusFilter || categoryFilter);
 
   return (
-    <div className="app-layout">
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
+    <LanguageContext.Provider value={i18nContextValue}>
+      <div className="app-layout">
+        <a href="#main-content" className="skip-link">
+          {t.skipToContent}
+        </a>
 
-      {/* PERSISTENT ENTERPRISE LEFT SIDEBAR */}
-      <aside className="sidebar" aria-label="Primary sidebar">
-        <div>
-          <div className="sidebar-brand">
-            <span className="brand-mark">
-              <BuildingIcon />
-            </span>
-            <div>
-              <h1>CampusFix v2.0</h1>
-              <p>
-                <span className="live-dot" /> Enterprise Operations
-              </p>
+        {/* PERSISTENT ENTERPRISE LEFT SIDEBAR */}
+        <aside className="sidebar" aria-label="Primary sidebar">
+          <div>
+            <div className="sidebar-brand">
+              <span className="brand-mark">
+                <BuildingIcon />
+              </span>
+              <div>
+                <h1>CampusFix v2.0</h1>
+                <p>
+                  <span className="live-dot" /> {t.enterpriseOps}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="nav-section-label">Operations</div>
-          <nav className="view-tabs" role="tablist" aria-label="Workspace views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'overview'}
-              className="view-tab"
-              onClick={() => setActiveView('overview')}
-            >
-              <span className="view-tab-left">
-                <HomeGridIcon />
-                Command Overview
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'list'}
-              className="view-tab"
-              onClick={() => setActiveView('list')}
-            >
-              <span className="view-tab-left">
-                <ListFeedIcon />
-                Ticket Feed
-              </span>
-              <span className="nav-count">{issues.length}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'kanban'}
-              className="view-tab"
-              onClick={() => setActiveView('kanban')}
-            >
-              <span className="view-tab-left">
-                <BoardIcon />
-                Kanban Board
-              </span>
-              <span className="nav-count">{metrics.open + metrics.inProgress}</span>
-            </button>
-
-            <div className="nav-section-label">Campus Infrastructure</div>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'rooms'}
-              className="view-tab"
-              onClick={() => setActiveView('rooms')}
-            >
-              <span className="view-tab-left">
-                <MapBlueprintIcon />
-                Classrooms & CAD
-              </span>
-              <span className="nav-count">{rooms.length || 16}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'maintenance'}
-              className="view-tab"
-              onClick={() => setActiveView('maintenance')}
-            >
-              <span className="view-tab-left">
-                <WrenchIcon />
-                Maintenance PM
-              </span>
-              <span className="nav-count">{maintenanceTasks.length || 6}</span>
-            </button>
-
-            <div className="nav-section-label">Governance & Proof</div>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'analytics'}
-              className="view-tab"
-              onClick={() => setActiveView('analytics')}
-            >
-              <span className="view-tab-left">
-                <ChartBarIcon />
-                Analytics & Audit
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeView === 'evidence'}
-              className="view-tab"
-              onClick={() => setActiveView('evidence')}
-            >
-              <span className="view-tab-left">
-                <ShieldCheckIcon />
-                Proof & Defense (S1–S10)
-              </span>
-            </button>
-          </nav>
-        </div>
-
-        {/* QUICK DEMO PERSONA SWITCHER IN SIDEBAR FOOTER */}
-        <div className="sidebar-footer">
-          <div className="persona-box">
-            <div className="persona-title">Quick Demo Persona</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <div className="nav-section-label">{t.secOperations}</div>
+            <nav className="view-tabs" role="tablist" aria-label="Workspace views">
               <button
                 type="button"
-                className="btn btn-sm"
-                onClick={() => void handleDemoQuickLogin('tungmx@fpt.edu.vn')}
+                role="tab"
+                aria-selected={activeView === 'overview'}
+                className="view-tab"
+                onClick={() => setActiveView('overview')}
               >
-                Student Demo
+                <span className="view-tab-left">
+                  <HomeGridIcon />
+                  {t.tabOverview}
+                </span>
               </button>
+
               <button
                 type="button"
-                className="btn btn-sm btn-soft"
-                onClick={() => void handleDemoQuickLogin('staff@fpt.edu.vn')}
+                role="tab"
+                aria-selected={activeView === 'list'}
+                className="view-tab"
+                onClick={() => setActiveView('list')}
               >
-                Staff Demo
+                <span className="view-tab-left">
+                  <ListFeedIcon />
+                  {t.tabList}
+                </span>
+                <span className="nav-count">{issues.length}</span>
               </button>
-            </div>
-          </div>
-        </div>
-      </aside>
 
-      {/* MAIN WORKSPACE CONTENT */}
-      <div className="workspace-main">
-        <header className="topbar">
-          <div className="topbar-heading">
-            <h2>{VIEW_HEADERS[activeView].title}</h2>
-            <p>{VIEW_HEADERS[activeView].subtitle}</p>
-          </div>
-
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="cmd-trigger"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Open command palette"
-            >
-              <SearchIcon />
-              <span>Quick Jump...</span>
-              <span className="kbd">Ctrl K</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setDark((d) => !d)}
-              aria-label="Toggle color theme"
-            >
-              <SunMoonIcon dark={dark} />
-              {dark ? 'Light' : 'Dark'}
-            </button>
-
-            {user ? (
-              <>
-                <span className="user-pill">
-                  <UserIcon />
-                  <strong>{user.name}</strong>
-                  <span>({user.role})</span>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'kanban'}
+                className="view-tab"
+                onClick={() => setActiveView('kanban')}
+              >
+                <span className="view-tab-left">
+                  <BoardIcon />
+                  {t.tabKanban}
                 </span>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setStoredToken(null);
-                    setUser(null);
-                  }}
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="btn" onClick={() => setAuthModalMode('login')}>
-                  Sign In
-                </button>
-                <button type="button" className="btn" onClick={() => setAuthModalMode('register')}>
-                  Sign Up
-                </button>
-              </>
-            )}
+                <span className="nav-count">{metrics.open + metrics.inProgress}</span>
+              </button>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => openReportIssueModal('')}
-            >
-              <PlusIcon />
-              Report Issue
-            </button>
-          </div>
-        </header>
+              <div className="nav-section-label">{t.secInfrastructure}</div>
 
-        <div className="content-container">
-          {/* KPI HERO ROW */}
-          <section className="stats-grid" aria-label="Issue summary metrics">
-            <div className="stat-card">
-              <div className="stat-card-top">
-                <div className="stat-label">Matching Tickets</div>
-                <span className="badge badge-meta">Live DB</span>
-              </div>
-              <div className="stat-value">{metrics.total}</div>
-              <div className="stat-subtext">
-                <span>Across 4 buildings</span>
-                <span>16 rooms</span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card-top">
-                <div className="stat-label">Open Queue</div>
-                <span className="badge badge-OPEN">Triage</span>
-              </div>
-              <div className="stat-value">{metrics.open}</div>
-              <div className="stat-subtext">
-                <span>Awaiting dispatch</span>
-                <span>SLA active</span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card-top">
-                <div className="stat-label">In Progress</div>
-                <span className="badge badge-IN_PROGRESS">On-Site</span>
-              </div>
-              <div className="stat-value">{metrics.inProgress}</div>
-              <div className="stat-subtext">
-                <span>Technician assigned</span>
-                <span>4h / 24h SLA</span>
-              </div>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-card-top">
-                <div className="stat-label">Resolved</div>
-                <span className="badge badge-RESOLVED">Verified</span>
-              </div>
-              <div className="stat-value">{metrics.resolved}</div>
-              <div className="stat-subtext">
-                <span>Audit logged</span>
-                <span>
-                  {metrics.total > 0
-                    ? `${Math.round((metrics.resolved / metrics.total) * 100)}% closed`
-                    : '100%'}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'rooms'}
+                className="view-tab"
+                onClick={() => setActiveView('rooms')}
+              >
+                <span className="view-tab-left">
+                  <MapBlueprintIcon />
+                  {t.tabRooms}
                 </span>
-              </div>
-            </div>
-          </section>
+                <span className="nav-count">{rooms.length || 16}</span>
+              </button>
 
-          {(activeView === 'list' || activeView === 'kanban') && (
-            <section className="toolbar" aria-label="Filter facility issues">
-              <div className="toolbar-filters">
-                <input
-                  type="search"
-                  className="input input-search"
-                  aria-label="Search issues"
-                  placeholder="Search by room (BE-301, AL-204), asset code, or symptom..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <select
-                  className="select"
-                  aria-label="Filter by status"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as IssueStatus | '')}
-                >
-                  <option value="">All Statuses</option>
-                  {(Object.keys(STATUS_LABELS) as IssueStatus[]).map((key) => (
-                    <option key={key} value={key}>
-                      {STATUS_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="select"
-                  aria-label="Filter by category"
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value as IssueCategory | '')}
-                >
-                  <option value="">All Categories</option>
-                  {(Object.keys(CATEGORY_LABELS) as IssueCategory[]).map((key) => (
-                    <option key={key} value={key}>
-                      {CATEGORY_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {hasFilters && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'maintenance'}
+                className="view-tab"
+                onClick={() => setActiveView('maintenance')}
+              >
+                <span className="view-tab-left">
+                  <WrenchIcon />
+                  {t.tabMaintenance}
+                </span>
+                <span className="nav-count">{maintenanceTasks.length || 6}</span>
+              </button>
+
+              <div className="nav-section-label">{t.secGovernance}</div>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'analytics'}
+                className="view-tab"
+                onClick={() => setActiveView('analytics')}
+              >
+                <span className="view-tab-left">
+                  <ChartBarIcon />
+                  {t.tabAnalytics}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeView === 'evidence'}
+                className="view-tab"
+                onClick={() => setActiveView('evidence')}
+              >
+                <span className="view-tab-left">
+                  <ShieldCheckIcon />
+                  {t.tabEvidence}
+                </span>
+              </button>
+            </nav>
+          </div>
+
+          {/* QUICK DEMO PERSONA SWITCHER IN SIDEBAR FOOTER */}
+          <div className="sidebar-footer">
+            <div className="persona-box">
+              <div className="persona-title">{t.quickDemoPersona}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 <button
                   type="button"
                   className="btn btn-sm"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setStatusFilter('');
-                    setCategoryFilter('');
-                  }}
+                  onClick={() => void handleDemoQuickLogin('tungmx@fpt.edu.vn')}
                 >
-                  Reset Filters
+                  {t.studentDemo}
                 </button>
-              )}
-            </section>
-          )}
-
-          {error && (
-            <div className="alert-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          <main id="main-content">
-            {activeView === 'overview' ? (
-              <CommandOverviewView
-                analytics={analytics}
-                issues={issues}
-                onSelectIssue={(iss) => setSelectedIssue(iss)}
-                onJumpToBuilding={(bldg) => {
-                  setBlueprintBuilding(bldg);
-                  setActiveView('rooms');
-                }}
-                onOpenReportModal={() => openReportIssueModal('')}
-              />
-            ) : activeView === 'evidence' ? (
-              <EvidenceHubView />
-            ) : activeView === 'maintenance' ? (
-              <MaintenanceScheduleView
-                tasks={maintenanceTasks}
-                currentUser={user}
-                onTaskCreated={(t) => setMaintenanceTasks((prev) => [t, ...prev])}
-                onTaskUpdated={(t) =>
-                  setMaintenanceTasks((prev) =>
-                    prev.map((item) => (item.id === t.id ? t : item)),
-                  )
-                }
-              />
-            ) : activeView === 'rooms' ? (
-              <CampusBlueprintMapView
-                rooms={rooms}
-                issues={issues}
-                initialBuilding={blueprintBuilding}
-                currentUser={user}
-                onRoomCreated={(room) => setRooms((prev) => [...prev, room])}
-                onFilterByRoom={(code) => {
-                  setStatusFilter('');
-                  setCategoryFilter('');
-                  setSearchQuery(code);
-                  setActiveView('list');
-                }}
-                onReportInRoom={(code) => openReportIssueModal(code)}
-              />
-            ) : activeView === 'analytics' ? (
-              <AnalyticsAndAuditView analytics={analytics} issues={issues} />
-            ) : activeView === 'kanban' ? (
-              <KanbanBoardView
-                issues={issues}
-                currentUser={user}
-                onSelectIssue={(issue) => setSelectedIssue(issue)}
-                onTransitionStatus={handleQuickStatus}
-              />
-            ) : loading ? (
-              <div className="empty-state">Loading facility issues...</div>
-            ) : issues.length === 0 ? (
-              <div className="empty-state">
-                <p>
-                  {hasFilters
-                    ? 'No facility issues match your current filters.'
-                    : 'No facility issues reported yet.'}
-                </p>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-soft"
+                  onClick={() => void handleDemoQuickLogin('staff@fpt.edu.vn')}
+                >
+                  {t.staffDemo}
+                </button>
               </div>
-            ) : (
-              <div className="issue-list">
-                {issues.map((issue) => (
-                  <article
-                    key={issue.id}
-                    className={`issue-card priority-stripe-${issue.priority}`}
+            </div>
+          </div>
+        </aside>
+
+        {/* MAIN WORKSPACE CONTENT */}
+        <div className="workspace-main">
+          <header className="topbar">
+            <div className="topbar-heading">
+              <h2>{t.viewHeaders[activeView].title}</h2>
+              <p>{t.viewHeaders[activeView].subtitle}</p>
+            </div>
+
+            <div className="topbar-actions">
+              <button
+                type="button"
+                className="cmd-trigger"
+                onClick={() => setPaletteOpen(true)}
+                aria-label="Open command palette"
+              >
+                <SearchIcon />
+                <span>{t.quickJump}</span>
+                <span className="kbd">Ctrl K</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-soft"
+                onClick={toggleLang}
+                aria-label="Toggle language"
+                title={
+                  lang === 'en'
+                    ? 'Chuyển giao diện sang Tiếng Việt'
+                    : 'Switch interface to English'
+                }
+              >
+                <GlobeIcon />
+                {lang === 'en' ? 'VI · Tiếng Việt' : 'EN · English'}
+              </button>
+
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setDark((d) => !d)}
+                aria-label="Toggle color theme"
+              >
+                <SunMoonIcon dark={dark} />
+                {dark ? t.light : t.dark}
+              </button>
+
+              {user ? (
+                <>
+                  <span className="user-pill">
+                    <UserIcon />
+                    <strong>{user.name}</strong>
+                    <span>({user.role})</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setStoredToken(null);
+                      setUser(null);
+                    }}
                   >
-                    <div className="issue-header">
-                      <div className="issue-title-group">
-                        <span className="room-chip">{issue.room}</span>
-                        {issue.assetCode && (
-                          <span className="asset-chip">{issue.assetCode}</span>
-                        )}
-                        <h3 className="issue-title">{issue.title}</h3>
-                      </div>
-                      <div className="issue-title-group">
-                        <span className="badge badge-meta">
-                          {CATEGORY_LABELS[issue.category]}
-                        </span>
-                        <span className="badge badge-meta">
-                          <ClockIcon /> SLA {issue.slaHours ?? 24}h · {issue.priority}
-                        </span>
-                        <span className={`badge badge-${issue.status}`}>
-                          {STATUS_LABELS[issue.status]}
-                        </span>
-                      </div>
-                    </div>
+                    {t.signOut}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn" onClick={() => setAuthModalMode('login')}>
+                    {t.signIn}
+                  </button>
+                  <button type="button" className="btn" onClick={() => setAuthModalMode('register')}>
+                    {t.signUp}
+                  </button>
+                </>
+              )}
 
-                    <p className="issue-desc">{issue.description}</p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => openReportIssueModal('')}
+              >
+                <PlusIcon />
+                {t.reportIssue}
+              </button>
+            </div>
+          </header>
 
-                    {issue.aiTriageNote && (
-                      <div className="triage-callout">
-                        <SparklesIcon />
-                        <span>{issue.aiTriageNote}</span>
-                      </div>
-                    )}
+          <div className="content-container">
+            {/* KPI HERO ROW */}
+            <section className="stats-grid" aria-label="Issue summary metrics">
+              <div className="stat-card">
+                <div className="stat-card-top">
+                  <div className="stat-label">{t.kpiMatching}</div>
+                  <span className="badge badge-meta">{t.kpiLiveDb}</span>
+                </div>
+                <div className="stat-value">{metrics.total}</div>
+                <div className="stat-subtext">
+                  <span>{t.kpiAcrossBuildings}</span>
+                  <span>{t.kpiRoomsCount}</span>
+                </div>
+              </div>
 
-                    <div className="issue-footer">
-                      <span>
-                        Reported by <strong>{issue.reporter?.name ?? 'Campus Member'}</strong>
-                        {issue.assignee
-                          ? ` · Assigned: ${issue.assignee.name}`
-                          : ' · Unassigned'}{' '}
-                        · {new Date(issue.createdAt).toLocaleDateString()}
-                      </span>
-                      <div className="issue-actions">
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => void handleUpvote(issue)}
-                        >
-                          <ArrowUpIcon />
-                          Affected ({issue.upvotes ?? 0})
-                        </button>
+              <div className="stat-card">
+                <div className="stat-card-top">
+                  <div className="stat-label">{t.kpiOpenQueue}</div>
+                  <span className="badge badge-OPEN">{t.kpiTriage}</span>
+                </div>
+                <div className="stat-value">{metrics.open}</div>
+                <div className="stat-subtext">
+                  <span>{t.kpiAwaiting}</span>
+                  <span>{t.kpiSlaActive}</span>
+                </div>
+              </div>
 
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => setSelectedIssue(issue)}
-                        >
-                          <CommentIcon />
-                          Comments ({issue._count?.comments ?? 0})
-                        </button>
+              <div className="stat-card">
+                <div className="stat-card-top">
+                  <div className="stat-label">{t.kpiInProgress}</div>
+                  <span className="badge badge-IN_PROGRESS">{t.kpiOnSite}</span>
+                </div>
+                <div className="stat-value">{metrics.inProgress}</div>
+                <div className="stat-subtext">
+                  <span>{t.kpiTechAssigned}</span>
+                  <span>4h / 24h SLA</span>
+                </div>
+              </div>
 
-                        {user?.role === 'STAFF' && !issue.assigneeId && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-soft"
-                            onClick={() => void handleClaim(issue)}
-                          >
-                            Claim Ticket
-                          </button>
-                        )}
+              <div className="stat-card">
+                <div className="stat-card-top">
+                  <div className="stat-label">{t.kpiResolved}</div>
+                  <span className="badge badge-RESOLVED">{t.kpiVerified}</span>
+                </div>
+                <div className="stat-value">{metrics.resolved}</div>
+                <div className="stat-subtext">
+                  <span>{t.kpiAuditLogged}</span>
+                  <span>
+                    {metrics.total > 0
+                      ? `${Math.round((metrics.resolved / metrics.total) * 100)}% ${t.kpiClosedSuffix}`
+                      : '100%'}
+                  </span>
+                </div>
+              </div>
+            </section>
 
-                        {canModify(issue) && (
-                          <>
-                            {issue.status === 'OPEN' && (
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => void handleQuickStatus(issue, 'IN_PROGRESS')}
-                              >
-                                Start Repair
-                              </button>
-                            )}
-                            {issue.status !== 'RESOLVED' && (
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => void handleQuickStatus(issue, 'RESOLVED')}
-                              >
-                                Mark Resolved
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              onClick={() => {
-                                setEditingIssue(issue);
-                                setPrefillRoom('');
-                                setModalOpen(true);
-                              }}
-                            >
-                              <EditIcon />
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-danger"
-                              onClick={() => void handleDelete(issue)}
-                            >
-                              <TrashIcon />
-                              Delete
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
+            {(activeView === 'list' || activeView === 'kanban') && (
+              <section className="toolbar" aria-label="Filter facility issues">
+                <div className="toolbar-filters">
+                  <input
+                    type="search"
+                    className="input input-search"
+                    aria-label="Search issues"
+                    placeholder={t.searchPlaceholder}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  <select
+                    className="select"
+                    aria-label="Filter by status"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as IssueStatus | '')}
+                  >
+                    <option value="">{t.allStatuses}</option>
+                    {(Object.keys(t.statuses) as IssueStatus[]).map((key) => (
+                      <option key={key} value={key}>
+                        {t.statuses[key]}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    className="select"
+                    aria-label="Filter by category"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value as IssueCategory | '')}
+                  >
+                    <option value="">{t.allCategories}</option>
+                    {(Object.keys(t.categories) as IssueCategory[]).map((key) => (
+                      <option key={key} value={key}>
+                        {t.categories[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {hasFilters && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('');
+                      setCategoryFilter('');
+                    }}
+                  >
+                    {t.resetFilters}
+                  </button>
+                )}
+              </section>
+            )}
+
+            {error && (
+              <div className="alert-error" role="alert">
+                {error}
               </div>
             )}
-          </main>
+
+            <main id="main-content">
+              {activeView === 'overview' ? (
+                <CommandOverviewView
+                  analytics={analytics}
+                  issues={issues}
+                  onSelectIssue={(iss) => setSelectedIssue(iss)}
+                  onJumpToBuilding={(bldg) => {
+                    setBlueprintBuilding(bldg);
+                    setActiveView('rooms');
+                  }}
+                  onOpenReportModal={() => openReportIssueModal('')}
+                />
+              ) : activeView === 'evidence' ? (
+                <EvidenceHubView />
+              ) : activeView === 'maintenance' ? (
+                <MaintenanceScheduleView
+                  tasks={maintenanceTasks}
+                  currentUser={user}
+                  onTaskCreated={(task) => setMaintenanceTasks((prev) => [task, ...prev])}
+                  onTaskUpdated={(task) =>
+                    setMaintenanceTasks((prev) =>
+                      prev.map((item) => (item.id === task.id ? task : item)),
+                    )
+                  }
+                />
+              ) : activeView === 'rooms' ? (
+                <CampusBlueprintMapView
+                  rooms={rooms}
+                  issues={issues}
+                  initialBuilding={blueprintBuilding}
+                  currentUser={user}
+                  onRoomCreated={(room) => setRooms((prev) => [...prev, room])}
+                  onFilterByRoom={(code) => {
+                    setStatusFilter('');
+                    setCategoryFilter('');
+                    setSearchQuery(code);
+                    setActiveView('list');
+                  }}
+                  onReportInRoom={(code) => openReportIssueModal(code)}
+                />
+              ) : activeView === 'analytics' ? (
+                <AnalyticsAndAuditView analytics={analytics} issues={issues} />
+              ) : activeView === 'kanban' ? (
+                <KanbanBoardView
+                  issues={issues}
+                  currentUser={user}
+                  onSelectIssue={(issue) => setSelectedIssue(issue)}
+                  onTransitionStatus={handleQuickStatus}
+                />
+              ) : loading ? (
+                <div className="empty-state">{t.loadingIssues}</div>
+              ) : issues.length === 0 ? (
+                <div className="empty-state">
+                  <p>{hasFilters ? t.emptyFiltered : t.emptyInitial}</p>
+                </div>
+              ) : (
+                <div className="issue-list">
+                  {issues.map((issue) => (
+                    <article
+                      key={issue.id}
+                      className={`issue-card priority-stripe-${issue.priority}`}
+                    >
+                      <div className="issue-header">
+                        <div className="issue-title-group">
+                          <span className="room-chip">{issue.room}</span>
+                          {issue.assetCode && (
+                            <span className="asset-chip">{issue.assetCode}</span>
+                          )}
+                          <h3 className="issue-title">{issue.title}</h3>
+                        </div>
+                        <div className="issue-title-group">
+                          <span className="badge badge-meta">
+                            {t.categories[issue.category]}
+                          </span>
+                          <span className="badge badge-meta">
+                            <ClockIcon /> SLA {issue.slaHours ?? 24}h · {issue.priority}
+                          </span>
+                          <span className={`badge badge-${issue.status}`}>
+                            {t.statuses[issue.status]}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="issue-desc">{issue.description}</p>
+
+                      {issue.aiTriageNote && (
+                        <div className="triage-callout">
+                          <SparklesIcon />
+                          <span>{issue.aiTriageNote}</span>
+                        </div>
+                      )}
+
+                      <div className="issue-footer">
+                        <span>
+                          {t.reportedBy}{' '}
+                          <strong>{issue.reporter?.name ?? 'Campus Member'}</strong>
+                          {issue.assignee
+                            ? ` · ${t.assignedTo}: ${issue.assignee.name}`
+                            : ` · ${t.unassigned}`}{' '}
+                          · {new Date(issue.createdAt).toLocaleDateString()}
+                        </span>
+                        <div className="issue-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => void handleUpvote(issue)}
+                          >
+                            <ArrowUpIcon />
+                            {t.affected} ({issue.upvotes ?? 0})
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setSelectedIssue(issue)}
+                          >
+                            <CommentIcon />
+                            {t.comments} ({issue._count?.comments ?? 0})
+                          </button>
+
+                          {user?.role === 'STAFF' && !issue.assigneeId && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-soft"
+                              onClick={() => void handleClaim(issue)}
+                            >
+                              {t.claimTicket}
+                            </button>
+                          )}
+
+                          {canModify(issue) && (
+                            <>
+                              {issue.status === 'OPEN' && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => void handleQuickStatus(issue, 'IN_PROGRESS')}
+                                >
+                                  {t.startRepair}
+                                </button>
+                              )}
+                              {issue.status !== 'RESOLVED' && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => void handleQuickStatus(issue, 'RESOLVED')}
+                                >
+                                  {t.markResolved}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => {
+                                  setEditingIssue(issue);
+                                  setPrefillRoom('');
+                                  setModalOpen(true);
+                                }}
+                              >
+                                <EditIcon />
+                                {t.edit}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger"
+                                onClick={() => void handleDelete(issue)}
+                              >
+                                <TrashIcon />
+                                {t.delete}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </main>
+          </div>
         </div>
+
+        {modalOpen && (
+          <IssueFormModal
+            initialIssue={editingIssue}
+            defaultRoom={prefillRoom}
+            onClose={() => setModalOpen(false)}
+            onSubmit={handleSave}
+          />
+        )}
+
+        {selectedIssue && (
+          <IssueDetailModal
+            issue={selectedIssue}
+            currentUser={user}
+            onClose={() => setSelectedIssue(null)}
+            onCommentCountChange={handleCommentCountChange}
+            onRequireSignIn={() => {
+              setSelectedIssue(null);
+              setAuthModalMode('login');
+            }}
+          />
+        )}
+
+        {authModalMode && (
+          <AuthModal
+            initialMode={authModalMode}
+            onClose={() => setAuthModalMode(null)}
+            onSuccess={(authedUser, token) => {
+              setStoredToken(token);
+              setUser(authedUser);
+            }}
+          />
+        )}
+
+        {paletteOpen && (
+          <CommandPalette
+            commands={commandItems}
+            onClose={() => setPaletteOpen(false)}
+          />
+        )}
       </div>
-
-      {modalOpen && (
-        <IssueFormModal
-          initialIssue={editingIssue}
-          defaultRoom={prefillRoom}
-          onClose={() => setModalOpen(false)}
-          onSubmit={handleSave}
-        />
-      )}
-
-      {selectedIssue && (
-        <IssueDetailModal
-          issue={selectedIssue}
-          currentUser={user}
-          onClose={() => setSelectedIssue(null)}
-          onCommentCountChange={handleCommentCountChange}
-          onRequireSignIn={() => {
-            setSelectedIssue(null);
-            setAuthModalMode('login');
-          }}
-        />
-      )}
-
-      {authModalMode && (
-        <AuthModal
-          initialMode={authModalMode}
-          onClose={() => setAuthModalMode(null)}
-          onSuccess={(authedUser, token) => {
-            setStoredToken(token);
-            setUser(authedUser);
-          }}
-        />
-      )}
-
-      {paletteOpen && (
-        <CommandPalette
-          commands={commandItems}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
-    </div>
+    </LanguageContext.Provider>
   );
 }

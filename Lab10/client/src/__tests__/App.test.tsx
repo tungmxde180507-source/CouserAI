@@ -258,6 +258,28 @@ describe('CampusFix Enterprise v2.0 Client & Proof Hub', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 
+  it('toggles UI language seamlessly between English and Vietnamese (VI / EN)', async () => {
+    mockAllEndpoints();
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('Projector HDMI cable broken');
+
+    const langBtn = screen.getByRole('button', { name: /toggle language/i });
+    expect(langBtn).toHaveTextContent(/VI · Tiếng Việt/i);
+
+    await user.click(langBtn);
+    expect(langBtn).toHaveTextContent(/EN · English/i);
+    expect(document.documentElement.getAttribute('lang')).toBe('vi');
+    expect(screen.getByText('Bàn làm việc Quản lý Sự cố')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Tổng quan Điều hành/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Báo cáo Sự cố/i })).toBeInTheDocument();
+    expect(localStorage.getItem('campusfix:lang')).toBe('vi');
+
+    await user.click(langBtn);
+    expect(screen.getByText('Facility Ticket Workbench')).toBeInTheDocument();
+    expect(document.documentElement.getAttribute('lang')).toBe('en');
+  });
+
   it('prompts unauthenticated visitor to sign in when clicking Report Issue', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(JSON.stringify([]), { status: 200 }),

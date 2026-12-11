@@ -1,6 +1,5 @@
+import { useI18n } from '../../i18n';
 import {
-  CATEGORY_LABELS,
-  STATUS_LABELS,
   type AnalyticsOverview,
   type Issue,
   type IssueCategory,
@@ -30,6 +29,8 @@ export function CommandOverviewView({
   onJumpToBuilding,
   onOpenReportModal,
 }: Props) {
+  const { lang, t } = useI18n();
+  const isVi = lang === 'vi';
   const urgentIssues = issues
     .filter((i) => i.status !== 'RESOLVED' && i.priority === 'HIGH')
     .slice(0, 4);
@@ -66,7 +67,7 @@ export function CommandOverviewView({
   const resLine = resPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
 
   // SVG Donut calculation
-  const categories = Object.keys(CATEGORY_LABELS) as IssueCategory[];
+  const categories = Object.keys(t.categories) as IssueCategory[];
   const totalCat = Math.max(
     1,
     categories.reduce((sum, c) => sum + (analytics?.byCategory[c] ?? 0), 0),
@@ -89,14 +90,20 @@ export function CommandOverviewView({
         <section className="issue-card">
           <div className="issue-header">
             <div>
-              <h2 className="issue-title">7-Day Incident Intake vs. Resolution Velocity</h2>
+              <h2 className="issue-title">
+                {isVi
+                  ? 'Lưu lượng Sự cố Mới & Tốc độ Xử lý 7 Ngày'
+                  : '7-Day Incident Intake vs. Resolution Velocity'}
+              </h2>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Blue: Reported tickets · Emerald: Verified resolved within SLA
+                {isVi
+                  ? 'Xanh dương: Sự cố báo mới · Xanh lá: Đã xử lý đúng hạn SLA'
+                  : 'Blue: Reported tickets · Emerald: Verified resolved within SLA'}
               </span>
             </div>
             <button type="button" className="btn btn-sm btn-primary" onClick={onOpenReportModal}>
               <PlusIcon />
-              New Ticket
+              {isVi ? 'Báo sự cố mới' : 'New Ticket'}
             </button>
           </div>
 
@@ -150,7 +157,9 @@ export function CommandOverviewView({
 
         {/* EQUIPMENT CATEGORY SVG DONUT RING */}
         <section className="issue-card">
-          <h2 className="issue-title">Equipment Fault Distribution</h2>
+          <h2 className="issue-title">
+            {isVi ? 'Phân bổ Sự cố theo Thiết bị' : 'Equipment Fault Distribution'}
+          </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', marginTop: 4 }}>
             <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="Category breakdown donut chart">
               <circle
@@ -227,7 +236,7 @@ export function CommandOverviewView({
                           display: 'inline-block',
                         }}
                       />
-                      {CATEGORY_LABELS[cat]}
+                      {t.categories[cat]}
                     </span>
                     <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {count} ({pct}%)
@@ -243,9 +252,15 @@ export function CommandOverviewView({
       {/* 4-BUILDING HEALTH HEATMAP MATRIX */}
       <section className="issue-card">
         <div className="issue-header">
-          <h2 className="issue-title">Campus Building Readiness Matrix (4 Academic Complexes)</h2>
+          <h2 className="issue-title">
+            {isVi
+              ? 'Ma trận Sức khỏe 4 Tòa nhà Học thuật'
+              : 'Campus Building Readiness Matrix (4 Academic Complexes)'}
+          </h2>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            Click any building to open its Interactive 4-Floor SVG Blueprint
+            {isVi
+              ? 'Nhấn vào từng tòa nhà để mở Bản vẽ mặt bằng CAD SVG 4 tầng'
+              : 'Click any building to open its Interactive 4-Floor SVG Blueprint'}
           </span>
         </div>
         <div className="stats-grid" style={{ marginBottom: 0 }}>
@@ -254,13 +269,20 @@ export function CommandOverviewView({
             return (
               <div key={bldg} className="stat-card" style={{ gap: 10 }}>
                 <div className="stat-card-top">
-                  <strong>{bldg} Building</strong>
+                  <strong>{isVi ? `Tòa ${bldg}` : `${bldg} Building`}</strong>
                   <span className={`badge ${healthy ? 'badge-RESOLVED' : 'badge-IN_PROGRESS'}`}>
-                    {healthy ? 'Optimal' : `${stat.open} Active`}
+                    {healthy
+                      ? isVi
+                        ? 'Ổn định'
+                        : 'Optimal'
+                      : isVi
+                        ? `${stat.open} Đang mở`
+                        : `${stat.open} Active`}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                  Total logged: <strong>{stat.total}</strong> · Resolved: <strong>{stat.resolved}</strong>
+                  {isVi ? 'Tổng ghi nhận' : 'Total logged'}: <strong>{stat.total}</strong> ·{' '}
+                  {isVi ? 'Đã xong' : 'Resolved'}: <strong>{stat.resolved}</strong>
                 </div>
                 <button
                   type="button"
@@ -268,7 +290,7 @@ export function CommandOverviewView({
                   onClick={() => onJumpToBuilding(bldg)}
                 >
                   <MapBlueprintIcon />
-                  Open {bldg} Floor Blueprint
+                  {isVi ? `Mở bản vẽ tòa ${bldg}` : `Open ${bldg} Floor Blueprint`}
                 </button>
               </div>
             );
@@ -280,8 +302,12 @@ export function CommandOverviewView({
         {/* URGENT 4H SLA DISPATCH QUEUE */}
         <section className="issue-card">
           <div className="issue-header">
-            <h2 className="issue-title">Critical 4h-SLA Escalation Queue</h2>
-            <span className="badge badge-OPEN">{urgentIssues.length} High Priority</span>
+            <h2 className="issue-title">
+              {isVi ? 'Hàng đợi Khẩn cấp SLA 4 Giờ' : 'Critical 4h-SLA Escalation Queue'}
+            </h2>
+            <span className="badge badge-OPEN">
+              {urgentIssues.length} {isVi ? 'Ưu tiên Cao' : 'High Priority'}
+            </span>
           </div>
           {urgentIssues.length === 0 ? (
             <p className="issue-desc">Zero unresolved high-priority tickets across campus.</p>
@@ -303,7 +329,7 @@ export function CommandOverviewView({
                       <span className="room-chip">{item.room}</span>
                       {item.assetCode && <span className="asset-chip">{item.assetCode}</span>}
                       <span className={`badge badge-${item.status}`}>
-                        {STATUS_LABELS[item.status]}
+                        {t.statuses[item.status]}
                       </span>
                     </div>
                     <strong style={{ fontSize: '0.86rem' }}>{item.title}</strong>
@@ -338,7 +364,9 @@ export function CommandOverviewView({
 
         {/* TECHNICIAN WORKLOAD LEADERBOARD */}
         <section className="issue-card">
-          <h2 className="issue-title">Technician Dispatch & SLA Workload</h2>
+          <h2 className="issue-title">
+            {isVi ? 'Khối lượng Điều phối Kỹ thuật viên' : 'Technician Dispatch & SLA Workload'}
+          </h2>
           {!analytics?.technicianWorkload?.length ? (
             <p className="issue-desc">No technician assignments recorded yet.</p>
           ) : (

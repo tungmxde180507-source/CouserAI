@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '../../i18n';
 import { ShieldCheckIcon, SparklesIcon } from '../Icons';
 
 interface ProbeResult {
@@ -127,6 +128,8 @@ const ORAL_QA_DEFENSE = [
 ];
 
 export function EvidenceHubView() {
+  const { lang } = useI18n();
+  const isVi = lang === 'vi';
   const [probe, setProbe] = useState<ProbeResult | null>(null);
   const [probing, setProbing] = useState(false);
 
@@ -171,15 +174,29 @@ export function EvidenceHubView() {
           <div className="issue-title-group">
             <ShieldCheckIcon />
             <h2 className="issue-title">
-              Proof of Work & Live Verification Center — Mai Xuân Tùng (DE180507)
+              {isVi
+                ? 'Trung tâm Chứng minh Bài làm & Kiểm chứng Trực tiếp — Mai Xuân Tùng (DE180507)'
+                : 'Proof of Work & Live Verification Center — Mai Xuân Tùng (DE180507)'}
             </h2>
           </div>
-          <span className="badge badge-RESOLVED">Release v1.0 · Sessions 1–10 Complete</span>
+          <span className="badge badge-RESOLVED">
+            {isVi ? 'Bản phát hành v2.0 · Đủ 10/10 Sessions' : 'Release v2.0 · Sessions 1–10 Complete'}
+          </span>
         </div>
         <p className="issue-desc">
-          Interactive verification dashboard demonstrating live backend execution, security headers,{' '}
-          <code>X-Request-Id</code> structured telemetry, prompt engineering history, agent
-          corrections, and Demo Day oral Q&A defense readiness.
+          {isVi ? (
+            <>
+              Bảng điều khiển kiểm chứng tương tác trực tiếp: gọi API thật xuống Backend, kiểm tra
+              Security Headers, mã truy vết <code>X-Request-Id</code>, lịch sử Prompt & sửa lỗi AI qua
+              10 Session và cẩm nang trả lời vấn đáp Demo Day.
+            </>
+          ) : (
+            <>
+              Interactive verification dashboard demonstrating live backend execution, security headers,{' '}
+              <code>X-Request-Id</code> structured telemetry, prompt engineering history, agent
+              corrections, and Demo Day oral Q&A defense readiness.
+            </>
+          )}
         </p>
 
         <div className="issue-actions" style={{ marginTop: 6 }}>

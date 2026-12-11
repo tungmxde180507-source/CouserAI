@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { roomsApi } from '../../api/client';
+import { useI18n } from '../../i18n';
 import {
-  STATUS_LABELS,
   type AuthUser,
   type CampusRoom,
   type Issue,
@@ -29,6 +29,8 @@ export function CampusBlueprintMapView({
   onFilterByRoom,
   onReportInRoom,
 }: Props) {
+  const { lang, t } = useI18n();
+  const isVi = lang === 'vi';
   const [selectedBuilding, setSelectedBuilding] = useState<string>(initialBuilding);
   const [selectedRoomCode, setSelectedRoomCode] = useState<string>('BE-301');
   const [showForm, setShowForm] = useState(false);
@@ -99,7 +101,7 @@ export function CampusBlueprintMapView({
                 if (first) setSelectedRoomCode(first.code);
               }}
             >
-              Building {b}
+              {isVi ? `Tòa ${b}` : `Building ${b}`}
             </button>
           ))}
         </div>
@@ -111,7 +113,13 @@ export function CampusBlueprintMapView({
             onClick={() => setShowForm((v) => !v)}
           >
             <PlusIcon />
-            {showForm ? 'Close Form' : 'Register Classroom'}
+            {showForm
+              ? isVi
+                ? 'Đóng biểu mẫu'
+                : 'Close Form'
+              : isVi
+                ? 'Thêm Phòng học'
+                : 'Register Classroom'}
           </button>
         )}
       </div>
@@ -210,16 +218,20 @@ export function CampusBlueprintMapView({
           <div className="issue-header">
             <div>
               <h2 className="issue-title">
-                {selectedBuilding} Building — 4-Floor Architectural CAD Blueprint
+                {isVi
+                  ? `Tòa ${selectedBuilding} — Bản vẽ Mặt cắt Kiến trúc CAD 4 Tầng`
+                  : `${selectedBuilding} Building — 4-Floor Architectural CAD Blueprint`}
               </h2>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Click any classroom block on the blueprint to inspect installed assets & live faults
+                {isVi
+                  ? 'Nhấn vào từng ô phòng học trên bản vẽ để xem danh mục thiết bị và sự cố đang mở'
+                  : 'Click any classroom block on the blueprint to inspect installed assets & live faults'}
               </span>
             </div>
             <div className="issue-title-group" style={{ fontSize: '0.74rem' }}>
-              <span className="badge badge-RESOLVED">Operational</span>
-              <span className="badge badge-IN_PROGRESS">Active Fault</span>
-              <span className="badge badge-OPEN">Maintenance</span>
+              <span className="badge badge-RESOLVED">{isVi ? 'Hoạt động tốt' : 'Operational'}</span>
+              <span className="badge badge-IN_PROGRESS">{isVi ? 'Có sự cố' : 'Active Fault'}</span>
+              <span className="badge badge-OPEN">{isVi ? 'Đang bảo trì' : 'Maintenance'}</span>
             </div>
           </div>
 
@@ -391,7 +403,7 @@ export function CampusBlueprintMapView({
                         <div className="comment-meta">
                           <strong>#{iss.id}</strong>
                           <span className={`badge badge-${iss.status}`}>
-                            {STATUS_LABELS[iss.status]}
+                            {t.statuses[iss.status]}
                           </span>
                         </div>
                         <div style={{ fontSize: '0.83rem', fontWeight: 600 }}>{iss.title}</div>
@@ -408,14 +420,14 @@ export function CampusBlueprintMapView({
                   onClick={() => onReportInRoom(activeRoom.code)}
                 >
                   <PlusIcon />
-                  Report Fault in {activeRoom.code}
+                  {isVi ? `Báo sự cố phòng ${activeRoom.code}` : `Report Fault in ${activeRoom.code}`}
                 </button>
                 <button
                   type="button"
                   className="btn btn-sm"
                   onClick={() => onFilterByRoom(activeRoom.code)}
                 >
-                  View Room Feed
+                  {isVi ? 'Xem sự cố phòng này' : 'View Room Feed'}
                 </button>
               </div>
             </>
