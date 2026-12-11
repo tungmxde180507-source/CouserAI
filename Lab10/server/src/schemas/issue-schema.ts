@@ -50,6 +50,7 @@ export const createIssueSchema = z.object({
       errorMap: () => ({ message: 'Invalid issue priority' }),
     })
     .default('MEDIUM'),
+  assetCode: z.string().trim().max(40).optional(),
   aiTriageNote: z.string().trim().max(400).optional(),
 });
 
@@ -88,6 +89,7 @@ export const updateIssueSchema = z
         errorMap: () => ({ message: 'Invalid issue status' }),
       })
       .optional(),
+    assetCode: z.string().trim().max(40).nullable().optional(),
     assigneeId: z.number().int().positive().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

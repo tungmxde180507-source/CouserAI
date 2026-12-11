@@ -7,6 +7,8 @@ import type {
   IssueComment,
   IssueFormPayload,
   IssueStatus,
+  MaintenanceStatus,
+  MaintenanceTask,
   TriageSuggestion,
   UserRole,
 } from '../types';
@@ -122,6 +124,24 @@ export const roomsApi = {
     request<CampusRoom>('/api/rooms', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+};
+
+export const maintenanceApi = {
+  list: () => request<MaintenanceTask[]>('/api/maintenance'),
+  create: (payload: Omit<MaintenanceTask, 'id' | 'createdAt'>) =>
+    request<MaintenanceTask>('/api/maintenance', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateStatus: (id: number, status: MaintenanceStatus) =>
+    request<MaintenanceTask>(`/api/maintenance/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    }),
+  remove: (id: number) =>
+    request<void>(`/api/maintenance/${id}`, {
+      method: 'DELETE',
     }),
 };
 

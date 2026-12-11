@@ -221,17 +221,16 @@ export function EvidenceHubView() {
 
         {probe && (
           <div
-            className="comment-item"
+            className="terminal-box"
             role="status"
             aria-label="Live probe result"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', overflowX: 'auto' }}
           >
-            <div style={{ marginBottom: 6, fontWeight: 700 }}>
+            <div style={{ marginBottom: 6, fontWeight: 700, color: '#6ee7b7' }}>
               [{probe.status}] {probe.endpoint} · {probe.durationMs}ms · X-Request-Id:{' '}
               {probe.requestId}
             </div>
-            <div style={{ color: 'var(--text-muted)', marginBottom: 6 }}>
-              Headers: nosniff={probe.securityHeaders['x-content-type-options']} | frame=
+            <div style={{ color: '#94a3b8', marginBottom: 8 }}>
+              Security Headers: nosniff={probe.securityHeaders['x-content-type-options']} | frame=
               {probe.securityHeaders['x-frame-options']}
             </div>
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>

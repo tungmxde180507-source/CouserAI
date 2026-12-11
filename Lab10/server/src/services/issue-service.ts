@@ -97,6 +97,7 @@ export async function createIssue(
       title: input.title,
       description: input.description,
       room: input.room.toUpperCase(),
+      assetCode: input.assetCode ? input.assetCode.toUpperCase() : null,
       category: input.category,
       priority: input.priority,
       slaHours: computeSlaHours(input.priority),

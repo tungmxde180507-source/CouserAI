@@ -3,7 +3,7 @@
 - **Họ và tên sinh viên:** Mai Xuân Tùng
 - **Mã số sinh viên:** `DE180507`
 - **Môn học:** Course 4 – The Modern AI Software Developer (`ADLC01`)
-- **Dự án:** **CampusFix Enterprise `v1.0`** (Hệ thống Báo cáo, Phân loại AI & Điều phối Sự cố Cơ sở Vật chất Đại học)
+- **Dự án:** **CampusFix Enterprise `v2.0`** (Hệ thống Điều hành Cơ sở Vật chất Đại học — 7 phân hệ Sidebar, Bản đồ Kiến trúc CAD SVG 4 Tầng, Biểu đồ Telemetry 7 Ngày, Bảo trì Định kỳ PM, `Ctrl+K` Command Palette & Trung tâm Bằng chứng Trực tiếp)
 
 > Tài liệu này tổng hợp **toàn bộ bằng chứng xác thực từ Prompt → Lỗi của AI mà sinh viên tự phát hiện & sửa → Lịch sử TDD Commit → Log chạy Test thật → Ảnh chụp chạy thử trực tiếp → Kịch bản Demo 3 phút trước Cô**.
 
@@ -16,24 +16,24 @@
 cd Lab10
 npm run dev
 ```
-1. Mở **http://localhost:5173** — đăng nhập bằng `staff@fpt.edu.vn` / `123456` (hoặc sinh viên `tungmx@fpt.edu.vn` / `123456`).
-2. Bấm **`+ Report Issue`** → nhập phòng `BE-301`, gõ tiếng Việt *"Máy lạnh chảy nước xuống bàn đầu"* → bấm **`Smart AI Triage & Duplicate Check`** → show cho Cô thấy hệ thống tự phân loại `HVAC / HIGH (4h SLA)` và **cảnh báo ngay các ticket đang mở trùng phòng `BE-301`**.
-3. Chuyển qua các tab **`Kanban Board`**, **`Classrooms`**, **`Analytics & Audit`** (xuất file CSV trực tiếp), và cuối cùng bấm vào tab **`Proof & Defense (S1–S10)`** ngay trên thanh công cụ:
-   - Bấm nút **`Run Live GET /health Probe`** và **`Test Live Vietnamese AI Triage`** ngay trên màn hình để show HTTP `200`, độ trễ thực (`ms`), mã `X-Request-Id` UUID và Security Headers (`nosniff`, `DENY`) trả về trực tiếp từ server!
+1. Mở **http://localhost:5173** — ở góc dưới bên trái Sidebar có sẵn hộp **`Quick Demo Persona`**: chỉ cần bấm 1 cú click **`Staff Demo`** (Lê Quốc Bảo) hoặc **`Student Demo`** (Mai Xuân Tùng) là tự động đăng nhập ngay không cần gõ tay!
+2. Bấm vào **`Command Overview`** (biểu đồ đường/miền 7 ngày + biểu đồ Donut SVG + ma trận sức khỏe 4 tòa nhà Alpha/Beta/Gamma/Delta) → bấm **`Open Beta Floor Blueprint`** để mở **Bản đồ Mặt bằng Kiến trúc CAD 4 Tầng tương tác** (click từng phòng trên bản vẽ SVG để xem danh mục thiết bị và báo hỏng ngay tại phòng đó!).
+3. Bấm **`Ctrl + K`** mở **Command Palette** nhảy nhanh qua **`Kanban Board`**, **`Maintenance PM`** (lịch bảo trì định kỳ), **`Analytics & Audit`** (xuất file CSV), và cuối cùng vào **`Proof & Defense (S1–S10)`**:
+   - Bấm **`Run Live GET /health Probe`** hoặc **`Test Live Vietnamese AI Triage`** để xem kết quả JSON thực trả về trên màn hình Terminal Dark Console kèm mã `X-Request-Id` UUID và Security Headers (`nosniff`, `DENY`)!
 
 ### Bước 2: Chạy bộ kiểm thử tự động trực tiếp trên Terminal trước mặt Cô
 ```bash
-# 1. Quét bảo mật tĩnh SAST trên 39 file nguồn (0 lỗi)
+# 1. Quét bảo mật tĩnh SAST trên 43 file nguồn (0 lỗi)
 cd Lab10
 npm run security:scan
 
-# 2. Chạy 38 bài kiểm thử Unit + Supertest API (test.db riêng) + React Component
+# 2. Chạy 47 bài kiểm thử Unit + Supertest API (test.db riêng) + Maintenance + React Component
 npm test
 
-# 3. Chạy 2 kịch bản trình duyệt thật Playwright Chromium E2E
+# 3. Chạy 3 kịch bản trình duyệt thật Playwright Chromium E2E (tự chụp 8 ảnh giao diện)
 npm run test:e2e
 
-# 4. Chạy bộ test sửa 5 lỗi bài Bug-Hunt (Session 8: 8/8 PASS)
+# 4. Chạy bộ test sửa 5 lỗi bài Bug-Hunt (Session 8: 8/8 PASS) -> Tổng cộng 58 bài test tự động!
 cd ../Lab08/bug-hunt
 npm test
 ```

@@ -14,13 +14,20 @@ import { CloseIcon, SparklesIcon } from './Icons';
 
 interface Props {
   initialIssue?: Issue | null;
+  defaultRoom?: string;
   onClose: () => void;
   onSubmit: (payload: IssueFormPayload) => Promise<void>;
 }
 
-export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
+export function IssueFormModal({
+  initialIssue,
+  defaultRoom = '',
+  onClose,
+  onSubmit,
+}: Props) {
   const [title, setTitle] = useState(initialIssue?.title ?? '');
-  const [room, setRoom] = useState(initialIssue?.room ?? '');
+  const [room, setRoom] = useState(initialIssue?.room ?? defaultRoom);
+  const [assetCode, setAssetCode] = useState(initialIssue?.assetCode ?? '');
   const [category, setCategory] = useState<IssueCategory>(
     initialIssue?.category ?? 'PROJECTOR',
   );
@@ -80,6 +87,7 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
       await onSubmit({
         title: title.trim(),
         room: room.trim().toUpperCase(),
+        ...(assetCode.trim() ? { assetCode: assetCode.trim().toUpperCase() } : {}),
         category,
         priority,
         ...(initialIssue ? { status } : {}),
@@ -139,19 +147,15 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
             </div>
 
             <div className="field">
-              <label htmlFor="issue-category">Category</label>
-              <select
-                id="issue-category"
-                className="select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as IssueCategory)}
-              >
-                {(Object.keys(CATEGORY_LABELS) as IssueCategory[]).map((key) => (
-                  <option key={key} value={key}>
-                    {CATEGORY_LABELS[key]}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="issue-asset">Equipment Asset Tag (Optional)</label>
+              <input
+                id="issue-asset"
+                className="input"
+                value={assetCode}
+                maxLength={40}
+                placeholder="e.g. PRJ-BE301-01"
+                onChange={(e) => setAssetCode(e.target.value)}
+              />
             </div>
           </div>
 
@@ -172,7 +176,7 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
             <div>
               <button
                 type="button"
-                className="btn btn-sm"
+                className="btn btn-sm btn-soft"
                 onClick={() => void handleSmartTriage()}
                 disabled={triaging}
               >
@@ -186,20 +190,27 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
             <div
               className="comment-item"
               role="status"
-              style={{ borderLeft: '3px solid var(--accent-primary)' }}
+              style={{ borderLeft: '3.5px solid var(--accent-primary)' }}
             >
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, marginBottom: 4 }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: 4 }}>
                 AI Triage ({triage.engine} · {Math.round(triage.confidence * 100)}% confidence · SLA{' '}
                 {triage.slaHours}h)
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 {triage.reasoning}
               </div>
+              {triage.checklist.length > 0 && (
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {triage.checklist.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ul>
+              )}
               {triage.potentialDuplicates.length > 0 && (
                 <div
                   style={{
                     marginTop: 8,
-                    padding: '6px 8px',
+                    padding: '7px 9px',
                     borderRadius: 6,
                     background: 'var(--status-progress-bg)',
                     color: 'var(--status-progress-text)',
@@ -221,6 +232,22 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
 
           <div className="form-row-2">
             <div className="field">
+              <label htmlFor="issue-category">Category</label>
+              <select
+                id="issue-category"
+                className="select"
+                value={category}
+                onChange={(e) => setCategory(e.target.value as IssueCategory)}
+              >
+                {(Object.keys(CATEGORY_LABELS) as IssueCategory[]).map((key) => (
+                  <option key={key} value={key}>
+                    {CATEGORY_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
               <label htmlFor="issue-priority">Priority</label>
               <select
                 id="issue-priority"
@@ -233,25 +260,25 @@ export function IssueFormModal({ initialIssue, onClose, onSubmit }: Props) {
                 <option value="HIGH">High (4h SLA)</option>
               </select>
             </div>
-
-            {initialIssue && (
-              <div className="field">
-                <label htmlFor="issue-status">Status</label>
-                <select
-                  id="issue-status"
-                  className="select"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as IssueStatus)}
-                >
-                  {(Object.keys(STATUS_LABELS) as IssueStatus[]).map((key) => (
-                    <option key={key} value={key}>
-                      {STATUS_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
+
+          {initialIssue && (
+            <div className="field">
+              <label htmlFor="issue-status">Status</label>
+              <select
+                id="issue-status"
+                className="select"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as IssueStatus)}
+              >
+                {(Object.keys(STATUS_LABELS) as IssueStatus[]).map((key) => (
+                  <option key={key} value={key}>
+                    {STATUS_LABELS[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="modal-footer">
             <button type="button" className="btn" onClick={onClose}>

@@ -16,6 +16,7 @@ export const createRoomSchema = z.object({
     .max(40),
   floor: z.number().int().min(1).max(20),
   capacity: z.number().int().min(5).max(500).default(35),
+  roomType: z.string().trim().min(2).max(40).default('Lecture Hall'),
   equipment: z
     .string({ required_error: 'Equipment summary is required' })
     .trim()

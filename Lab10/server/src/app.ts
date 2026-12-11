@@ -12,6 +12,7 @@ import { analyticsRouter } from './routes/analytics-routes';
 import { authRouter } from './routes/auth-routes';
 import { commentRouter, issueCommentsRouter } from './routes/comment-routes';
 import { issueRouter } from './routes/issue-routes';
+import { maintenanceRouter } from './routes/maintenance-routes';
 import { roomRouter } from './routes/room-routes';
 import { triageRouter } from './routes/triage-routes';
 import { ServiceError } from './services/issue-service';
@@ -72,6 +73,7 @@ app.get('/api/ops/logs', requireAuth, (req: AuthenticatedRequest, res: Response)
 
 app.use('/api/auth', authRouter);
 app.use('/api/rooms', roomRouter);
+app.use('/api/maintenance', maintenanceRouter);
 app.use('/api/triage', triageRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/issues/:issueId/comments', issueCommentsRouter);

@@ -1,7 +1,7 @@
 # CouserAI — Toàn Bộ Khóa Học Course 4: The Modern AI Software Developer (`Lab01` → `Lab10`)
 
 - **Sinh viên thực hiện:** **Mai Xuân Tùng (`DE180507`)**
-- **Sản phẩm xuyên suốt khóa học:** **CampusFix Enterprise `v1.0`** — Hệ thống Báo cáo, Phân loại AI & Điều phối Sự cố Cơ sở Vật chất Đại học.
+- **Sản phẩm xuyên suốt khóa học:** **CampusFix Enterprise `v2.0`** — Hệ thống Điều hành, Bản đồ Mặt bằng CAD 4 Tầng, Phân loại AI & Bảo trì Cơ sở Vật chất Đại học (16 phòng học / 4 tòa nhà, 5 thực thể quan hệ, 7 phân hệ giao diện chuẩn Linear/Vercel, `Ctrl+K` Command Palette, **58 bài kiểm thử tự động**).
 - **Hồ sơ Chứng minh Bài làm cho Giảng viên (Prompts · Diffs đã sửa · Test Logs · Ảnh chạy thật · Hỏi đáp Vấn đáp):** Xem ngay tại **[`CHUNG_MINH_BAI_LAM.md`](./CHUNG_MINH_BAI_LAM.md)** hoặc mở tab **`Proof & Defense (S1–S10)`** ngay bên trong ứng dụng `Lab10`!
 
 ---
@@ -19,19 +19,19 @@
 | **Session 7** | [`Lab07/`](./Lab07) | **Secure AI Code**: SAST (`scripts/security-scan.mjs` + `.semgrep.yml`), 4 bản vá bảo mật tận gốc (`STAFF` Invite Guard, `429` Login Rate Limiter, CSP/`nosniff`/`DENY`, `500` Redaction), Prompt-Injection Analysis (32 tests) | [`Lab07/evidence/session07-evidence.md`](./Lab07/evidence/session07-evidence.md) · [`Lab07/docs/security-report.md`](./Lab07/docs/security-report.md) |
 | **Session 8** | [`Lab08/`](./Lab08) | **Code Review & Debugging**: Nghiên cứu thực nghiệm Human vs. AI Review + App [`Lab08/bug-hunt/`](./Lab08/bug-hunt) đã sửa tận gốc cả **5 lỗi** kèm 8/8 regression tests | [`Lab08/evidence/session08-evidence.md`](./Lab08/evidence/session08-evidence.md) · [`Lab08/docs/review-comparison.md`](./Lab08/docs/review-comparison.md) · [`Lab08/docs/bug-hunt.md`](./Lab08/docs/bug-hunt.md) |
 | **Session 9** | [`Lab09/`](./Lab09) | **Ship It: Deploy & Operate (M3)**: PostgreSQL schema, `render.yaml`, `vercel.json`, `validateEnv()` fail-fast, `GET /health` DB probe, `X-Request-Id` JSON Logs, `runbook.md` & `postmortem-drill.md` (36 tests) | [`Lab09/evidence/session09-evidence.md`](./Lab09/evidence/session09-evidence.md) · [`Lab09/docs/runbook.md`](./Lab09/docs/runbook.md) · [`Lab09/docs/postmortem-drill.md`](./Lab09/docs/postmortem-drill.md) |
-| **Session 10** | [`Lab10/`](./Lab10) | **Demo Day & Final Release `v1.0` (M4)**: Bản hoàn chỉnh kèm **Interactive Proof & Defense Hub** ngay trong UI, `final-report.md`, Final Reflection, **38 Unit/API/Component Tests + 2 Playwright E2E + 6 ảnh chụp chạy thật** | [`Lab10/evidence/session10-evidence.md`](./Lab10/evidence/session10-evidence.md) · [`Lab10/evidence/screenshots/`](./Lab10/evidence/screenshots) · [`Lab10/docs/final-report.md`](./Lab10/docs/final-report.md) |
+| **Session 10** | [`Lab10/`](./Lab10) | **Demo Day & Enterprise Release `v2.0` (M4)**: Giao diện Sidebar 7 phân hệ (`Command Overview` SVG Charts, `Ticket Feed`, `Kanban`, `4-Floor CAD Blueprint`, `Maintenance PM`, `Analytics & Audit`, `Proof & Defense Console`), `Ctrl+K` Command Palette, 16 phòng học & 14 sự cố song ngữ, **47 Unit/API/Component Tests + 3 Playwright E2E + 8 ảnh chụp chạy thật** | [`Lab10/evidence/session10-evidence.md`](./Lab10/evidence/session10-evidence.md) · [`Lab10/evidence/screenshots/`](./Lab10/evidence/screenshots) · [`Lab10/docs/final-report.md`](./Lab10/docs/final-report.md) |
 
 ---
 
-## Chạy Nhanh Bản Đầy Đủ Nhất (`Lab10` – Release `v1.0`)
+## Chạy Nhanh Bản Enterprise Đầy Đủ Nhất (`Lab10` – Release `v2.0`)
 ```bash
 cd Lab10
 npm install
 npm run db:generate
 npm run db:push
 npm run seed
-npm test          # Chạy 38 bài kiểm thử Unit + Supertest API + Security + Ops + React
-npm run test:e2e  # Chạy 2 kịch bản Playwright Chromium + chụp 6 ảnh bằng chứng
-npm run dev       # Mở http://localhost:5173 -> Bấm tab "Proof & Defense (S1-S10)"
+npm test          # Chạy 47 bài kiểm thử Unit + Supertest API + Security + Ops + Maintenance + React
+npm run test:e2e  # Chạy 3 kịch bản Playwright Chromium + chụp 8 ảnh bằng chứng
+npm run dev       # Mở http://localhost:5173 (Bấm Ctrl+K hoặc chọn Quick Demo Persona ở góc trái dưới)
 ```
 - **Tài khoản mẫu:** Sinh viên `tungmx@fpt.edu.vn` / `123456` · Kỹ thuật viên (`STAFF`): `staff@fpt.edu.vn` / `123456`

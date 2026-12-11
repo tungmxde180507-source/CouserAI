@@ -19,10 +19,22 @@ function sanitizeCsvCell(raw: string): string {
 
 export function AnalyticsAndAuditView({ analytics, issues }: Props) {
   function handleExportCsv() {
-    const header = ['ID', 'Room', 'Title', 'Category', 'Priority', 'Status', 'SLA_Hours', 'Upvotes', 'Created_At'];
+    const header = [
+      'ID',
+      'Room',
+      'Asset_Code',
+      'Title',
+      'Category',
+      'Priority',
+      'Status',
+      'SLA_Hours',
+      'Upvotes',
+      'Created_At',
+    ];
     const rows = issues.map((i) => [
       String(i.id),
       sanitizeCsvCell(i.room),
+      sanitizeCsvCell(i.assetCode ?? ''),
       sanitizeCsvCell(i.title),
       i.category,
       i.priority,
@@ -59,11 +71,11 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
             <h2 className="issue-title">Fault Distribution by Equipment Category</h2>
             <button type="button" className="btn btn-sm" onClick={handleExportCsv}>
               <DownloadIcon />
-              Export CSV ({issues.length})
+              Export Sanitized CSV ({issues.length})
             </button>
           </div>
 
-          <div style={{ display: 'grid', gap: 12, marginTop: 8 }}>
+          <div style={{ display: 'grid', gap: 13, marginTop: 8 }}>
             {categories.map((cat) => {
               const count = analytics.byCategory[cat] ?? 0;
               const widthPct = Math.round((count / maxCategoryCount) * 100);
@@ -78,11 +90,11 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
                     }}
                   >
                     <span>{CATEGORY_LABELS[cat]}</span>
-                    <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{count}</strong>
+                    <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{count} tickets</strong>
                   </div>
                   <svg
                     width="100%"
-                    height="10"
+                    height="11"
                     role="img"
                     aria-label={`${CATEGORY_LABELS[cat]}: ${count} tickets`}
                   >
@@ -90,16 +102,16 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
                       x="0"
                       y="0"
                       width="100%"
-                      height="10"
-                      rx="5"
+                      height="11"
+                      rx="5.5"
                       fill="var(--bg-elevated)"
                     />
                     <rect
                       x="0"
                       y="0"
                       width={`${Math.max(widthPct, count > 0 ? 6 : 0)}%`}
-                      height="10"
-                      rx="5"
+                      height="11"
+                      rx="5.5"
                       fill="var(--accent-primary)"
                     />
                   </svg>
@@ -110,30 +122,36 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
         </section>
 
         <section className="issue-card">
-          <h2 className="issue-title">SLA & Campus Readiness Summary</h2>
+          <h2 className="issue-title">SLA & Campus Operational KPIs</h2>
           <div className="stats-grid" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
+            <div className="stat-card">
+              <div className="stat-label">SLA Compliance</div>
+              <div className="stat-value">
+                {analytics.totals.slaComplianceRate ?? analytics.totals.resolutionRate}%
+              </div>
+              <div className="stat-subtext">Target ≥ 90%</div>
+            </div>
             <div className="stat-card">
               <div className="stat-label">Resolution Rate</div>
               <div className="stat-value">{analytics.totals.resolutionRate}%</div>
+              <div className="stat-subtext">{analytics.totals.resolved} closed</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Monitored Classrooms</div>
+              <div className="stat-label">Monitored Rooms</div>
               <div className="stat-value">{analytics.totals.monitoredRooms}</div>
+              <div className="stat-subtext">Alpha · Beta · Gamma · Delta</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">High Priority (4h SLA)</div>
-              <div className="stat-value">{analytics.byPriority.HIGH ?? 0}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Overdue SLA</div>
-              <div className="stat-value">{analytics.totals.overdueSla}</div>
+              <div className="stat-label">Affected Student Votes</div>
+              <div className="stat-value">{analytics.totals.totalUpvotes ?? 0}</div>
+              <div className="stat-subtext">Impact priority signal</div>
             </div>
           </div>
         </section>
       </div>
 
       <section className="issue-card">
-        <h2 className="issue-title">Operational Audit Trail (Recent Activity)</h2>
+        <h2 className="issue-title">Immutable Operational Audit Trail ({analytics.recentAuditLogs.length})</h2>
         {analytics.recentAuditLogs.length === 0 ? (
           <p className="issue-desc">No audit events recorded yet.</p>
         ) : (
@@ -142,7 +160,10 @@ export function AnalyticsAndAuditView({ analytics, issues }: Props) {
               <div key={log.id} className="comment-item">
                 <div className="comment-meta">
                   <span>
-                    <strong>{log.action}</strong> · {log.actorName}
+                    <span className="room-chip" style={{ marginRight: 8 }}>
+                      {log.action}
+                    </span>
+                    <strong>{log.actorName}</strong>
                   </span>
                   <span>{new Date(log.createdAt).toLocaleString()}</span>
                 </div>
